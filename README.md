@@ -2,7 +2,7 @@
 
 Development and verification workspace for features prepared as bundled Android libraries for [OmniShizuku](https://github.com/krishna3163/OmniShizuku).
 
-> **Current limitation:** this is not the OmniShizuku host application. A minimal root Gradle project now builds and tests five isolated Android libraries: SystemUI Tuner, Universal Debloater, EnforceDoze, ShizuTools Suite and Dolphy Hardware Lab. It does not build a host APK or prove privileged behavior on a real device.
+> **Current limitation:** this is not the OmniShizuku host application. The root Gradle project builds and tests six isolated Android libraries: SystemUI Tuner, Universal Debloater, EnforceDoze, ShizuTools Suite, Dolphy Hardware Lab and Device Experience Suite. It does not build a host APK or prove privileged behavior on a real device.
 
 ## Architecture
 
@@ -37,6 +37,7 @@ The registry in [bundled/modules.json](bundled/modules.json) is authoritative.
 | EnforceDoze | Clean-room policy core and typed host adapter contract; privileged integration and device validation pending |
 | ShizuTools Suite | Clean-room typed tool registry and action policy; host adapters and UI integration pending |
 | Dolphy Hardware Lab | Clean-room local hardware inventory, diagnostics and PackageManager probe; hardware feature tests pending |
+| Device Experience Suite | Clean-room display, connectivity, audio, routines, media-control and multitasking contracts; host adapters and device validation pending |
 | ShizuCallRecorder | Review upstream source, GPL-3.0 additional terms, minSdk, recording consent/lawfulness and compatibility |
 
 A skeleton, interface, README or passing static check is not proof of a complete feature.
@@ -47,7 +48,7 @@ Independent Actions workflows cover Python syntax, JSON validity, Markdown hygie
 
 ### What CI cannot prove yet
 
-Without the host application, a Shizuku-backed host adapter and an emulator/device matrix, Actions cannot prove real Shizuku authorization, SystemUI behavior, OEM compatibility, UI rendering, hardware functionality, call-recording lawfulness or background lifecycle correctness. The SystemUI Tuner workflow does compile that library and run its local JUnit tests. Static scanners can produce findings requiring human review. Passing CI is not a substitute for manual security review or device testing.
+Without the host application, a Shizuku-backed host adapter and an emulator/device matrix, Actions cannot prove real Shizuku authorization, SystemUI behavior, OEM compatibility, UI rendering, hardware functionality, audio routing, DSP behavior, connectivity behavior, split-screen support or background lifecycle correctness. Passing CI is not a substitute for manual security review or device testing.
 
 ## Local checks
 
@@ -58,10 +59,10 @@ python3 -m compileall -q scripts
 python3 scripts/validate_labs_store.py
 python3 -m json.tool store.json >/dev/null
 python3 -m json.tool bundled/modules.json >/dev/null
-gradle :labs:systemui-tuner:testDebugUnitTest :labs:systemui-tuner:assembleDebug :labs:universal-debloater:testDebugUnitTest :labs:universal-debloater:assembleDebug :labs:enforcedoze:testDebugUnitTest :labs:enforcedoze:assembleDebug :labs:shizutools-suite:testDebugUnitTest :labs:shizutools-suite:assembleDebug :labs:dolphy-hardware-lab:testDebugUnitTest :labs:dolphy-hardware-lab:assembleDebug
+gradle :labs:systemui-tuner:testDebugUnitTest :labs:systemui-tuner:assembleDebug :labs:universal-debloater:testDebugUnitTest :labs:universal-debloater:assembleDebug :labs:enforcedoze:testDebugUnitTest :labs:enforcedoze:assembleDebug :labs:shizutools-suite:testDebugUnitTest :labs:shizutools-suite:assembleDebug :labs:dolphy-hardware-lab:testDebugUnitTest :labs:dolphy-hardware-lab:assembleDebug :labs:device-experience-suite:testDebugUnitTest :labs:device-experience-suite:assembleDebug
 ```
 
-The root Gradle project includes the five native libraries listed above; it does not package an application.
+The root Gradle project includes six native libraries; it does not package an application.
 
 ## Contribution workflow
 
@@ -82,7 +83,6 @@ Configure branch protection separately: require review and selected status check
 
 First-party Labs code is licensed under GPL-3.0-only, aligning with the OmniShizuku host repository. The root [LICENSE](LICENSE) applies only where no more specific third-party license notice exists; it does **not** relicense imported modules, legacy ZIPs, assets, or copied upstream code. Keep original copyright notices, exact license texts, attribution and NOTICE material. Items with unknown provenance or redistribution terms are not cleared for redistribution. See [docs/LICENSING.md](docs/LICENSING.md) for scope, the Universal Debloater dependency audit and release checklist, and [NOTICE](NOTICE) for attribution.
 
-
 ## Clean-room implementation policy
 
-Universal Debloater, EnforceDoze, ShizuTools Suite and Dolphy Hardware Lab are implemented as first-party Labs modules. Public open-source projects are used only to understand feature categories and expected behavior. No upstream source code, snippets, binaries, branding, artwork, data sets or documentation are intentionally vendored. Each module keeps a separate host-adapter boundary and tests; provenance remains `review_required` until maintainer attestation and dependency/data review are complete.
+Universal Debloater, EnforceDoze, ShizuTools Suite, Dolphy Hardware Lab and Device Experience Suite are implemented as first-party Labs modules. Public open-source projects are used only to understand feature categories and expected behavior. No upstream source code, snippets, binaries, branding, artwork, data sets or documentation are intentionally vendored. Each module keeps a separate host-adapter boundary and tests; provenance remains `review_required` until maintainer attestation and dependency/data review are complete.

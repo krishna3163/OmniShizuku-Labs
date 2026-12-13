@@ -37,6 +37,12 @@
       "name": "ShizuTools Suite",
       "gradlePath": ":labs:shizutools-suite",
       "status": "clean-room-typed-tool-registry-and-policy-core-tests-added-host-adapters-pending"
+    },
+    {
+      "id": "device-experience-suite",
+      "name": "Device Experience Suite",
+      "gradlePath": ":labs:device-experience-suite",
+      "status": "clean-room-typed-feature-contracts-and-policy-tests-added-host-platform-adapters-and-device-validation-pending"
     }
   ]
 }
