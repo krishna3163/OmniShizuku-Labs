@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OmniShizuku
+# SPDX-License-Identifier: GPL-3.0-only
 id=omnishizuku_systemui_tuner
 name=SystemUI Tuner
 version=v1.0.0
