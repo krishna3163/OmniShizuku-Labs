@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Krishna Kumar
+// SPDX-License-Identifier: GPL-3.0-only
 package com.krishna.omnishizuku.modules.universaldebloater
 
 import android.app.AlertDialog

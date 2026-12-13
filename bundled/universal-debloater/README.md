@@ -35,4 +35,6 @@ For a shell-backed adapter, construct commands only from the validated package n
 - No Activity, launcher component, applicationId, provider, receiver, Shizuku provider or broad manifest permission.
 - This repository has no root Gradle wrapper/build, so Android compilation must be verified after inclusion in the host Gradle project.
 
-This is a new host-library implementation in OmniShizuku-Labs. Review repository licensing and notices before redistribution.
+## Licensing and provenance
+
+Copyright 2026 Krishna Kumar. This first-party module is licensed under GPL-3.0-only; see the repository-root [LICENSE](../../LICENSE). No third-party source, images, icons or runtime library dependencies were added in this implementation. Build-plugin versions are supplied by the host build and must be audited there before release. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the module inventory.
