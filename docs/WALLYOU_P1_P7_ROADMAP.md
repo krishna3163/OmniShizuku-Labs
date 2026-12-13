@@ -71,3 +71,39 @@ This roadmap defines the post-P0 delivery phases for the standalone WallYou comp
 ## Acceptance boundary
 
 P1–P7 code is considered implemented when the merged source and CI checks pass. P7's physical-device acceptance remains an explicit release gate; CI cannot prove OEM wallpaper behavior, provider uptime, Android background execution or cross-device SAF behavior. Do not label the plugin production-verified until that device matrix is completed.
+
+## P8 — Search and personal discovery
+
+- [x] Store search history locally on-device; no analytics or remote upload is involved.
+- [x] Normalize whitespace, deduplicate case-insensitively and keep the newest query first.
+- [x] Bound search history to 20 entries and each query to 100 characters.
+- [x] Offer one-tap recent-search suggestions on providers that expose search.
+- [x] Allow users to clear search history from the Explore screen.
+- [x] Store recently viewed wallpapers locally, newest first, with duplicate promotion.
+- [x] Add a dedicated Recent tab with reopen and clear actions.
+- [x] Bound recently viewed history to 50 items and validate entries through the existing safe wallpaper codec.
+- [x] Add instrumentation coverage for search-history and recently-viewed persistence, deduplication, limits and clearing.
+
+Search history is intentionally excluded from portable backup by default because search terms can reveal personal interests. Recently viewed items are local-only in this iteration; users can favorite or add a wallpaper to a collection if they want it included in portable backup.
+
+## Remaining roadmap backlog (not represented as completed)
+
+The following ideas remain separate implementation tracks and must not be advertised as implemented merely because P0–P8 exist:
+
+- Provider adapter extraction and per-provider health/availability diagnostics.
+- Search filters for resolution, aspect ratio, orientation, dominant color, AMOLED and sort modes, only where provider APIs expose the required fields.
+- Full download queue with pause/resume/cancel/retry and progress notifications.
+- Dedicated local gallery/downloads browser with bulk selection and deletion.
+- Crop/rotate/flip, contrast, saturation, temperature, hue, gamma, vignette, sharpen, pixelate and export-format editor pipeline.
+- Calendar, location, charging, Wi-Fi, battery and time-of-day automation rules.
+- Tasker/MacroDroid intents, Quick Settings tile, widgets and notification actions.
+- Similarity recommendations, local image tagging and optional on-device inference.
+- Creator pages, community collections, QR sharing and reporting workflows.
+- OLED/dynamic-color and display-aware recommendations.
+- Cross-device synchronization and optional cloud backup.
+- Full accessibility, localization, tablet/foldable and multi-display validation.
+- Shizuku diagnostic adapter as an optional backend; Android WallpaperManager remains the primary apply path.
+- Expanded provider contract tests, network fault injection, performance benchmarks and physical-device OEM matrix.
+
+These are explicitly **not complete** in this PR. Provider licensing, API capabilities, attribution and terms must be checked individually before enabling provider-specific features.
+
