@@ -12,8 +12,6 @@ object EnforceDozeModule {
 data class DozeSettings(
     val enabled: Boolean = false,
     val screenOffDelaySeconds: Int = 0,
-    val pauseWifi: Boolean = false,
-    val pauseMobileData: Boolean = false,
     val preserveMusicPlayback: Boolean = true,
     val preserveHotspot: Boolean = true,
     val packageAllowlist: Set<String> = emptySet()
