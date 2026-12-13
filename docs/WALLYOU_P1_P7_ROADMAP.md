@@ -107,3 +107,19 @@ The following ideas remain separate implementation tracks and must not be advert
 
 These are explicitly **not complete** in this PR. Provider licensing, API capabilities, attribution and terms must be checked individually before enabling provider-specific features.
 
+
+## P9 — Durable background downloads
+
+- [x] Add WorkManager-backed one-time downloads that survive process death and reboot.
+- [x] Require a connected network before the worker starts.
+- [x] Deduplicate active downloads by a SHA-256-derived unique work name; the raw URL is not exposed in the work name.
+- [x] Reject non-HTTP(S), hostless, user-info-bearing and oversized URLs before enqueueing.
+- [x] Retry transient fetch/save failures with bounded exponential backoff.
+- [x] Report worker progress and the resulting MediaStore URI through WorkManager output data.
+- [x] Recycle worker-owned bitmaps after save.
+- [x] Allow cancellation by the same stable URL-derived work name.
+- [x] Keep the existing immediate download action for saving the currently edited bitmap; add a separate queue action for the original remote wallpaper.
+- [x] Add JVM tests for URL validation and stable, non-reversible queue identifiers.
+
+The queue currently handles original remote wallpapers. Pause/resume controls, a dedicated queue UI, notification actions, and exportable download history remain future work; WorkManager does not expose a true pause operation for arbitrary running workers. The existing direct save action remains the way to export the currently edited bitmap.
+
