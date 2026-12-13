@@ -77,6 +77,20 @@ object WallYouCollectionsManager {
         }.getOrDefault(emptyList())
     }
 
+    fun exportJson(context: Context): String {
+        val json = JSONArray()
+        getCollections(context).forEach { collection ->
+            json.put(
+                JSONObject()
+                    .put("id", collection.id)
+                    .put("name", collection.name)
+                    .put("createdAt", collection.createdAt)
+                    .put("wallpapers", JSONArray(WallYouFavoritesCodec.encode(collection.wallpapers)))
+            )
+        }
+        return json.toString()
+    }
+
     fun create(context: Context, name: String): WallYouCollection? {
         val cleanName = name.trim().replace(Regex("\\s+"), " ").take(48)
         if (cleanName.isBlank()) return null
