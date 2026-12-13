@@ -88,7 +88,7 @@ def main() -> int:
             if not item.is_file():
                 continue
             rel = item.relative_to(ROOT).as_posix()
-            if rel == "bundled/modules.json":
+            if rel in {"bundled/modules.json", "bundled/README.md"}:
                 continue
             if not any(rel == p or rel.startswith(p.rstrip("/") + "/") for p in covered):
                 errors.append(f"Unmapped distributable file: {rel}")
