@@ -26,17 +26,17 @@
       "paths": [
         "bundled/universal-debloater"
       ],
-      "origin": "New implementation in OmniShizuku-Labs; related host project exists",
-      "source_url": "https://github.com/krishna3163/OmniShizuku",
-      "upstream_revision": "RECORD_EXACT_COMMIT_OR_MARK_FIRST_PARTY",
+      "origin": "First-party clean-room implementation in OmniShizuku-Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
+      "upstream_revision": "FIRST_PARTY_IMPLEMENTATION_REVIEWED_IN_PR",
       "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
       "license": "GPL-3.0-only",
       "license_text": "LICENSE",
       "redistribution_status": "review_required",
-      "evidence": "PR #7 patch was reviewed and described as newly authored; maintainer must attest authorship and review bundled database/data separately.",
+      "evidence": "Typed package inventory and guarded package operations authored in Labs; upstream projects were considered only as feature-level references. Maintainer authorship attestation and bundled data review remain required.",
       "reviewed_by": "",
       "reviewed_on": "",
-      "notes": "A database, device list, icon or other data asset may have separate terms."
+      "notes": "Do not import upstream package databases, assets, code snippets or documentation without separate rights review."
     },
     {
       "id": "labs-template",
@@ -88,47 +88,47 @@
     {
       "id": "catalog-dolphy-host-reference",
       "paths": [],
-      "origin": "External host-repository reference",
-      "source_url": "https://github.com/krishna3163/OmniShizuku",
-      "upstream_revision": "RECORD_EXACT_COMMIT_BEFORE_RELEASE",
-      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "origin": "Feature-level inspiration only; new implementation authored in OmniShizuku-Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
+      "upstream_revision": "NO_UPSTREAM_SOURCE_IMPORTED",
+      "copyright_holder": "Krishna Kumar (maintainer attestation pending)",
       "license": "GPL-3.0-only",
-      "license_text": "Verify host repository licence and notices at pinned revision",
+      "license_text": "LICENSE",
       "redistribution_status": "review_required",
-      "evidence": "Catalogue reference does not prove all extracted APK contents, databases, firmware, media or assets are first-party.",
+      "evidence": "Initial module implementation in this PR is independently authored; no upstream source, binary, artwork or documentation was vendored.",
       "reviewed_by": "",
       "reviewed_on": "",
-      "notes": "Review source history, dependencies, assets and data files independently before packaging."
+      "notes": "Feature inspiration does not grant permission to reuse upstream implementation, trademarks, assets, data sets or documentation. Maintainer must attest authorship."
     },
     {
       "id": "catalog-enforcedoze-host-reference",
       "paths": [],
-      "origin": "External host-repository reference",
-      "source_url": "https://github.com/krishna3163/OmniShizuku",
-      "upstream_revision": "RECORD_EXACT_COMMIT_BEFORE_RELEASE",
-      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "origin": "Feature-level inspiration only; new implementation authored in OmniShizuku-Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
+      "upstream_revision": "NO_UPSTREAM_SOURCE_IMPORTED",
+      "copyright_holder": "Krishna Kumar (maintainer attestation pending)",
       "license": "GPL-3.0-only",
-      "license_text": "Verify host repository licence and notices at pinned revision",
+      "license_text": "LICENSE",
       "redistribution_status": "review_required",
-      "evidence": "Catalogue reference does not prove all extracted APK contents, databases, firmware, media or assets are first-party.",
+      "evidence": "Initial module implementation in this PR is independently authored; no upstream source, binary, artwork or documentation was vendored.",
       "reviewed_by": "",
       "reviewed_on": "",
-      "notes": "Review source history, dependencies, assets and data files independently before packaging."
+      "notes": "Feature inspiration does not grant permission to reuse upstream implementation, trademarks, assets, data sets or documentation. Maintainer must attest authorship."
     },
     {
       "id": "catalog-shizutools-host-reference",
       "paths": [],
-      "origin": "External host-repository reference",
-      "source_url": "https://github.com/krishna3163/OmniShizuku",
-      "upstream_revision": "RECORD_EXACT_COMMIT_BEFORE_RELEASE",
-      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "origin": "Feature-level inspiration only; new implementation authored in OmniShizuku-Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
+      "upstream_revision": "NO_UPSTREAM_SOURCE_IMPORTED",
+      "copyright_holder": "Krishna Kumar (maintainer attestation pending)",
       "license": "GPL-3.0-only",
-      "license_text": "Verify host repository licence and notices at pinned revision",
+      "license_text": "LICENSE",
       "redistribution_status": "review_required",
-      "evidence": "Catalogue reference does not prove all extracted APK contents, databases, firmware, media or assets are first-party.",
+      "evidence": "Initial module implementation in this PR is independently authored; no upstream source, binary, artwork or documentation was vendored.",
       "reviewed_by": "",
       "reviewed_on": "",
-      "notes": "Review source history, dependencies, assets and data files independently before packaging."
+      "notes": "Feature inspiration does not grant permission to reuse upstream implementation, trademarks, assets, data sets or documentation. Maintainer must attest authorship."
     }
   ]
 }
