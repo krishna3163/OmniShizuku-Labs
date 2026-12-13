@@ -18,23 +18,19 @@ A host-embedded Android library port of the legacy SystemUI Tuner ADB module.
 
 ## Host integration contract
 
-The host embeds the screen:
+The host embeds the screen after constructing the guarded gateway:
 
+The host should implement `SystemUiSettingsBackend` using its existing central Shizuku service and inject it through `GuardedSystemUiSettingsGateway`:
 ```kotlin
-val tunerView = SystemUiTunerView(context, authorizedGateway) { message ->
+val backend: SystemUiSettingsBackend = hostShizukuSettingsBackend
+val gateway: SystemUiSettingsGateway = GuardedSystemUiSettingsGateway(backend)
+val tunerView = SystemUiTunerView(context, gateway) { message ->
     // Show a host snackbar/toast if desired.
 }
 container.addView(tunerView)
 
 // When the host permanently removes the view:
 tunerView.dispose()
-```
-
-The host should implement `SystemUiSettingsBackend` using its existing central Shizuku service and inject it through `GuardedSystemUiSettingsGateway`:
-```kotlin
-val backend: SystemUiSettingsBackend = hostShizukuSettingsBackend
-val gateway: SystemUiSettingsGateway = GuardedSystemUiSettingsGateway(backend)
-val tunerView = SystemUiTunerView(context, gateway)
 ```
 
 The backend must:
