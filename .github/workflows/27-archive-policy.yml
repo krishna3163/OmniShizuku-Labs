@@ -1,0 +1,19 @@
+name: Legacy archive hygiene
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          banned=('node_modules/','__pycache__/','.git/')
+          for p in Path('zips').glob('*.zip'):
+              with zipfile.ZipFile(p) as z:
+                  bad=[n for n in z.namelist() if n.startswith(banned)]
+                  if bad: raise SystemExit(f'{p}: unwanted entries {bad}')
+          print('Archive hygiene checked')
+          PY
