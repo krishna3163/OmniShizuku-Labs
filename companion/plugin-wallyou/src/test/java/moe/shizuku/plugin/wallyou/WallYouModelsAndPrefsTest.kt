@@ -22,8 +22,9 @@ class WallYouModelsAndPrefsTest {
         assertEquals("Home Screen", WallpaperTargetMode.HOME.title)
         assertEquals("Lock Screen", WallpaperTargetMode.LOCK.title)
         assertEquals("Both Screens", WallpaperTargetMode.BOTH.title)
-        assertTrue(WallpaperSourceType.entries.size >= 3)
+        assertTrue(WallpaperSourceType.entries.size >= 4)
         assertTrue(WallpaperNetworkFilter.entries.size >= 2)
+        assertTrue("Unsplash Likes" in WallYouChangerPrefs.ALL_ONLINE_SOURCES)
 
         val wall = Wallpaper(
             imgSrc = "https://example.invalid/wall.jpg",
