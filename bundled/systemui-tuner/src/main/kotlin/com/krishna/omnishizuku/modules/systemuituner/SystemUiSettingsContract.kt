@@ -1,6 +1,6 @@
 package com.krishna.omnishizuku.modules.systemuituner
 
-/** Allow-listed settings identifiers, not shell command strings. */
+/** Allow-listed settings identifiers, never shell command strings. */
 enum class SystemUiSetting(
     val table: SettingsTable,
     val key: String,
@@ -17,21 +17,24 @@ enum class SystemUiSetting(
 
 enum class SettingsTable { SECURE, GLOBAL }
 
-/** Typed values prevent callers from injecting arbitrary command fragments. */
 sealed interface SystemUiSettingValue {
     data class Toggle(val enabled: Boolean) : SystemUiSettingValue
     data class AnimationScale(val multiplier: Multiplier) : SystemUiSettingValue
-    data class HiddenIcons(val slots: Set<StatusBarSlot>) : SystemUiSettingValue
+    /**
+     * Unknown existing slots are retained verbatim (after token validation) so
+     * changing one known icon never silently deletes OEM-specific blacklist entries.
+     */
+    data class HiddenIcons(
+        val slots: Set<StatusBarSlot>,
+        val preservedUnknownSlots: Set<String> = emptySet()
+    ) : SystemUiSettingValue
     data class ImmersiveMode(val mode: Mode) : SystemUiSettingValue {
         enum class Mode { STANDARD, FULL, HIDE_STATUS, HIDE_NAVIGATION }
     }
 }
 
 enum class Multiplier(val rawValue: String) {
-    ZERO("0.0"),
-    HALF("0.5"),
-    NORMAL("1.0"),
-    ONE_AND_HALF("1.5")
+    ZERO("0.0"), HALF("0.5"), NORMAL("1.0"), ONE_AND_HALF("1.5")
 }
 
 enum class StatusBarSlot(val settingValue: String) {
@@ -58,9 +61,9 @@ enum class FailureReason {
 }
 
 /**
- * Implemented by the OmniShizuku host, never by this feature module.
- * The host must check module enablement, Shizuku state, user consent and
- * Android/OEM compatibility before every privileged operation.
+ * Host implementation contract. Implementations must use the central Shizuku
+ * authorization layer, verify user consent and compatibility, and avoid shell
+ * interpolation. All methods are synchronous; call them off the UI thread.
  */
 interface SystemUiSettingsGateway {
     fun read(setting: SystemUiSetting): SystemUiReadResult

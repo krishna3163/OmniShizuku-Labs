@@ -1,36 +1,57 @@
-# SystemUI Tuner (bundled library)
+# SystemUI Tuner — bundled Android library
 
-This is the first build-time library port of the legacy SystemUI Tuner ADB module.
+A host-embedded Android library port of the legacy SystemUI Tuner ADB module.
 
-## Scope of this PR
+## What is included
 
-- Converts the feature into an Android Gradle library (com.android.library).
-- Defines module metadata and a typed, allow-listed settings contract.
-- Retains no WebView JavaScript bridge, shell script, ZIP installer, runtime download, or executable payload.
-- Declares no Android permissions, exported components, providers, launcher activity, or application ID.
+- `SystemUiTunerView`: reusable native Android screen for clock seconds, battery percentage, status-bar icon visibility, immersive policy, and all three animation scales.
+- Explicit confirmation before every write.
+- Current-value refresh through a host-injected `SystemUiSettingsGateway`.
+- Typed allow-listed setting identifiers and values; no arbitrary shell strings.
+- Existing unknown/OEM icon-blacklist tokens are preserved when a known icon is changed.
+- Calls to the gateway run on a worker thread, not the Android main thread.
+- No Activity, application ID, launcher entry point, Shizuku provider, broad permissions, WebView bridge, shell script, ZIP installer, runtime download, or dynamic code loading.
 
-## Host integration still required
+## Host integration contract
 
-OmniShizuku must implement SystemUiSettingsGateway using its central Shizuku service and authorization layer, then provide the feature UI/navigation entry point. This PR deliberately does not perform privileged operations itself. Until that host adapter and UI are implemented and tested, this module is not feature-complete and must not be advertised as an operational tuner.
+The host embeds the screen:
 
-The host must:
-1. Check module enablement and Shizuku availability.
-2. Obtain explicit user consent before each privileged write.
-3. Validate setting/value pairs and reject unsupported Android/OEM combinations.
-4. Read current values before offering a change and show clear failure states.
-5. Restore only values changed by the feature; never blindly reset unrelated user settings.
+```kotlin
+val tunerView = SystemUiTunerView(context, authorizedGateway) { message ->
+    // Show a host snackbar/toast if desired.
+}
+container.addView(tunerView)
 
-## Supported setting identifiers
+// When the host permanently removes the view:
+tunerView.dispose()
+```
 
-- Secure: clock seconds, battery percentage, status-bar icon blacklist.
-- Global: immersive policy and the three animation scales.
+The host must implement `SystemUiSettingsGateway` using its central Shizuku service. It must:
+1. Check Shizuku availability and permission before every read/write.
+2. Gate writes behind the host's explicit user-consent flow.
+3. Validate each setting/value pair and Android/OEM compatibility.
+4. Use a safe settings API or strictly allow-listed command adapter; never interpolate user-provided shell text.
+5. Treat a successful write as a write acknowledgement, not proof that SystemUI applied the setting.
+6. Preserve the original value if offering rollback; never reset unrelated settings.
 
-Animation scale choices are restricted to 0.0x, 0.5x, 1.0x and 1.5x. Status-bar slots and immersive modes are enums; arbitrary shell fragments cannot be passed through this contract.
+Gateway methods are synchronous and are invoked off the main thread. They must return a typed failure instead of throwing for expected platform/permission errors.
 
-## Compatibility notes
+## Supported settings
 
-SystemUI setting keys are not uniformly supported across Android versions and OEM builds. A successful settings write does not guarantee that SystemUI applies the value. The host must surface unsupported or ignored settings rather than claiming universal support.
+| Area | Setting |
+|---|---|
+| Status bar | Clock seconds, battery percentage |
+| Icon visibility | Battery, clock, alarm, Wi-Fi, mobile, Bluetooth, headset, location, NFC, hotspot, volume, cast, VPN, auto-rotate, DND |
+| Immersive | Standard, full, hide status, hide navigation |
+| Animations | Window, transition, animator duration; 0×, 0.5×, 1×, 1.5× |
+
+## Compatibility and limitations
+
+- Minimum API is 26. OEM support for individual Settings keys varies.
+- `policy_control` and `icon_blacklist` are legacy/implementation-dependent settings; the host should detect unsupported devices and communicate that clearly.
+- The library does not claim to control Quick Settings tiles, status-bar layout, notification behavior, or SystemUI restart behavior.
+- Device validation is required before calling the feature production-ready.
 
 ## Legacy source
 
-The original ADB module remains under modules/systemui-tuner/ and its ZIP remains under zips/ during migration. Those legacy files are not included as executable resources in this library.
+The original ADB module and ZIP remain unchanged as migration references under `modules/systemui-tuner/` and `zips/`. They are not packaged into this library.
