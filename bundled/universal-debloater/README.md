@@ -73,3 +73,34 @@ CI uses JDK 17, Gradle 8.13 and Android SDK 36. JVM tests cover package-name val
 ## Licensing and provenance
 
 Copyright 2026 Krishna Kumar. This first-party module is licensed under GPL-3.0-only; see the repository-root LICENSE. The implementation is newly authored for OmniShizuku-Labs; no upstream Universal Debloater source, branding, assets or binaries are included. See THIRD_PARTY_NOTICES.md.
+
+
+## Host Shizuku adapter CI gate
+
+The reusable workflow `.github/workflows/35-universal-debloater-host-integration.yml` is intended to run after the host application implements `DebloaterBackend`. It checks that the host contains a concrete adapter and focused adapter tests, runs the configured host Gradle unit-test task, and assembles the host app. It can be started manually from the Labs repository or called by a workflow in the host repository.
+
+Example caller workflow in the host app (after this Labs workflow is merged to `main`):
+
+~~~yaml
+name: Universal Debloater host integration
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "build.gradle*"
+      - "settings.gradle*"
+      - ".github/workflows/**"
+
+jobs:
+  verify-debloater-adapter:
+    uses: krishna3163/OmniShizuku-Labs/.github/workflows/35-universal-debloater-host-integration.yml@main
+    with:
+      host_repository: krishna3163/OmniShizuku
+      host_ref: ${{ github.event.pull_request.head.sha }}
+      host_gradle_root: .
+      unit_test_task: :app:testDebugUnitTest
+      assemble_task: :app:assembleDebug
+      android_api_level: "36"
+~~~
+
+The gate deliberately fails until both a concrete `DebloaterBackend` implementation and focused tests exist. It validates compilation and host-side tests; it does **not** claim to simulate an authorized Shizuku Binder service. Physical-device validation must still cover service start/stop, permission grant/revocation, package inventory, disable/restore behavior and OEM recovery.
