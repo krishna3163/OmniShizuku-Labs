@@ -9,7 +9,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
-import coil.ImageLoader
+import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
@@ -34,9 +34,14 @@ object WallpaperManagerHelper {
      */
     suspend fun fetchBitmap(context: Context, url: String): Bitmap? = withContext(Dispatchers.IO) {
         try {
-            val loader = ImageLoader(context)
+            val parsed = Uri.parse(url)
+            if (parsed.scheme !in setOf("https", "http") || parsed.host.isNullOrBlank()) {
+                Log.w(TAG, "Rejected non-HTTP wallpaper URL")
+                return@withContext null
+            }
+            val loader = context.imageLoader
             val request = ImageRequest.Builder(context)
-                .data(url)
+                .data(parsed)
                 .allowHardware(false)
                 .build()
             val result = loader.execute(request)
