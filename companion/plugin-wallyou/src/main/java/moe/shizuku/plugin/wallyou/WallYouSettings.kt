@@ -54,6 +54,22 @@ private val INTERVAL_PRESETS = listOf(
     IntervalPreset("Daily", 1440L)
 )
 
+private fun readLimitedBackup(context: android.content.Context, uri: Uri, maxBytes: Int = 2_000_000): String? {
+    val output = java.io.ByteArrayOutputStream()
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        val buffer = ByteArray(8_192)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= maxBytes) { "Backup file is too large" }
+            output.write(buffer, 0, count)
+        }
+    } ?: return null
+    return String(output.toByteArray(), Charsets.UTF_8)
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun WallYouSettingsScreen(onBack: () -> Unit) {
@@ -334,6 +350,34 @@ fun WallYouSettingsScreen(onBack: () -> Unit) {
                     }
                 }
             }
+
+            val backupExportLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/json")
+            ) { uri ->
+                if (uri != null) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(WallYouBackupManager.export(context).toByteArray(Charsets.UTF_8))
+                        } ?: error("Could not open backup destination")
+                        Toast.makeText(context, "WallYou backup exported", Toast.LENGTH_SHORT).show()
+                    }.onFailure {
+                        Toast.makeText(context, "Backup export failed: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            val backupImportLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument()
+            ) { uri ->
+                if (uri != null) {
+                    runCatching {
+                        val json = readLimitedBackup(context, uri) ?: error("Could not read backup")
+                        check(WallYouBackupManager.import(context, json)) { "Invalid or unsupported backup" }
+                        Toast.makeText(context, "Backup restored. Re-select a gallery folder if needed.", Toast.LENGTH_LONG).show()
+                    }.onFailure {
+                        Toast.makeText(context, "Backup restore failed: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
             ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -369,6 +413,31 @@ fun WallYouSettingsScreen(onBack: () -> Unit) {
                                 label = { Text("${mb} MB") }
                             )
                         }
+                    }
+                }
+            }
+
+            // Full app backup includes favorites, collections and rotation preferences.
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Full WallYou Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Back up favorites, collections, rotation settings and provider selections. Android folder access grants are not portable and must be selected again after restore.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { backupExportLauncher.launch("wallyou_backup.json") },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Export backup") }
+                        Button(
+                            onClick = { backupImportLauncher.launch(arrayOf("application/json")) },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Restore backup") }
                     }
                 }
             }
