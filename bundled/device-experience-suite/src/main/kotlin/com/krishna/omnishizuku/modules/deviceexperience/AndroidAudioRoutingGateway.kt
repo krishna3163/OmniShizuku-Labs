@@ -30,6 +30,17 @@ class AndroidAudioRoutingGateway(context: Context) {
             AvailableAudioOutput(output, device.productName?.toString().orEmpty(), device.id)
         }
 
+    fun applyVolume(volume: AppVolume, hostTrack: AudioTrack): Result<Unit> {
+        AudioPolicy.validate(volume)?.let { return Result.failure(IllegalArgumentException(it)) }
+        if (volume.packageName != appContext.packageName) {
+            return Result.failure(SecurityException("Only host-owned AudioTrack volume can be controlled."))
+        }
+        return runCatching {
+            val gain = if (volume.muted) 0f else (volume.percent / 100f).coerceIn(0f, 1f)
+            hostTrack.setVolume(gain)
+        }
+    }
+
     fun route(route: AppAudioRoute, hostTrack: AudioTrack): AudioRouteResult {
         AudioPolicy.validate(route)?.let { return AudioRouteResult.Failed(it) }
         if (route.packageName != appContext.packageName) {
