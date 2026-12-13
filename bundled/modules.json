@@ -24,7 +24,7 @@
       "id": "dolphy-hardware-lab",
       "name": "Dolphy Hardware Lab",
       "gradlePath": ":labs:dolphy-hardware-lab",
-      "status": "library-exists-manifest-and-permission-audit-required"
+      "status": "host-reference-only-source-audit-and-library-port-pending"
     },
     {
       "id": "enforcedoze",
