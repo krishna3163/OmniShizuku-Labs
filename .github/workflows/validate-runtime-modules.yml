@@ -1,7 +1,7 @@
 name: Validate Runtime Modules
 on:
   push:
-    branches: ["main"]
+    branches: ["**"]
     paths: ["runtime-modules/**","schemas/**","scripts/validate_runtime_modules.py","tests/test_validate_runtime_modules.py",".github/workflows/validate-runtime-modules.yml"]
   pull_request:
     branches: ["main"]
