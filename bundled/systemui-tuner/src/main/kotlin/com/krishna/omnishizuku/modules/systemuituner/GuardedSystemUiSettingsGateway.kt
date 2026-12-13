@@ -17,6 +17,7 @@ interface SystemUiSettingsBackend {
 }
 
 sealed interface SystemUiAccessState {
+    data object Unconfigured : SystemUiAccessState
     data object Ready : SystemUiAccessState
     data class Blocked(val reason: FailureReason) : SystemUiAccessState
 }
@@ -29,7 +30,7 @@ class GuardedSystemUiSettingsGateway(
     private val backend: SystemUiSettingsBackend
 ) : SystemUiSettingsGateway {
 
-    fun accessState(): SystemUiAccessState = when {
+    override fun accessState(): SystemUiAccessState = when {
         !safeCheck(backend::isShizukuAvailable) ->
             SystemUiAccessState.Blocked(FailureReason.SHIZUKU_UNAVAILABLE)
         !safeCheck(backend::hasShizukuPermission) ->
