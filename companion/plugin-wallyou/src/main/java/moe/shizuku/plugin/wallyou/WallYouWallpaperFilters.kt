@@ -22,7 +22,7 @@ enum class WallpaperMinimumResolution(val label: String, val minimumPixels: Long
  * the default filters; explicit resolution/orientation filters require known metadata.
  */
 internal object WallYouWallpaperFilters {
-    private val resolutionPattern = Regex("""(\\d{2,5})\\s*[x×]\\s*(\\d{2,5})""", RegexOption.IGNORE_CASE)
+    private val resolutionPattern = Regex("""(\d{2,5})\s*[x×]\s*(\d{2,5})""", RegexOption.IGNORE_CASE)
 
     data class Dimensions(val width: Int, val height: Int) {
         init {
