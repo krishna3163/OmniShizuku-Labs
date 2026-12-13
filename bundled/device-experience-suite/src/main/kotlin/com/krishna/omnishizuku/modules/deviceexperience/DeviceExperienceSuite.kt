@@ -18,7 +18,7 @@ object DeviceExperienceSuiteModule {
 }
 
 enum class ExperienceArea { DISPLAY, CONNECTIVITY, AUDIO, AUTOMATION, MULTITASKING, MEDIA }
-enum class AccessRequirement { NONE, RUNTIME_PERMISSION, SHIZUKU, ROOT, MEDIA_PROJECTION }
+enum class AccessRequirement { NONE, RUNTIME_PERMISSION, NOTIFICATION_POLICY_ACCESS, NOTIFICATION_LISTENER_ACCESS, SHIZUKU, ROOT, MEDIA_PROJECTION }
 enum class SupportState { AVAILABLE, UNSUPPORTED, PERMISSION_REQUIRED, SERVICE_REQUIRED, UNKNOWN }
 
 data class FeatureDescriptor(
@@ -32,16 +32,16 @@ data class FeatureDescriptor(
 
 object DeviceExperienceCatalog {
     val features = listOf(
-        FeatureDescriptor("material-color-profile", "Material Color Profiles", ExperienceArea.DISPLAY, AccessRequirement.SHIZUKU, true),
-        FeatureDescriptor("per-app-dark-mode", "Per-app Dark Mode", ExperienceArea.DISPLAY, AccessRequirement.SHIZUKU, true),
-        FeatureDescriptor("call-availability-profile", "Connectivity Availability Profile", ExperienceArea.CONNECTIVITY, AccessRequirement.SHIZUKU, true, true),
-        FeatureDescriptor("per-app-audio-route", "Per-app Audio Routing", ExperienceArea.AUDIO, AccessRequirement.SHIZUKU, true),
-        FeatureDescriptor("per-app-volume", "Per-app Volume", ExperienceArea.AUDIO, AccessRequirement.SHIZUKU, true),
+        FeatureDescriptor("material-color-profile", "Material Color Profiles", ExperienceArea.DISPLAY, AccessRequirement.NONE, true),
+        FeatureDescriptor("per-app-dark-mode", "Per-app Dark Mode", ExperienceArea.DISPLAY, AccessRequirement.NONE, true),
+        FeatureDescriptor("call-availability-profile", "Connectivity Availability Profile", ExperienceArea.CONNECTIVITY, AccessRequirement.NOTIFICATION_POLICY_ACCESS, true, true),
+        FeatureDescriptor("per-app-audio-route", "Per-app Audio Routing", ExperienceArea.AUDIO, AccessRequirement.NONE, true),
+        FeatureDescriptor("per-app-volume", "Per-app Volume", ExperienceArea.AUDIO, AccessRequirement.NONE, true),
         FeatureDescriptor("microphone-effects", "Microphone Effects", ExperienceArea.AUDIO, AccessRequirement.RUNTIME_PERMISSION, true),
         FeatureDescriptor("audio-processing", "Audio Processing Profiles", ExperienceArea.AUDIO, AccessRequirement.NONE, true),
         FeatureDescriptor("device-modes", "Modes and Routines", ExperienceArea.AUTOMATION, AccessRequirement.NONE, true),
-        FeatureDescriptor("split-screen-layout", "Freeform Split Layout", ExperienceArea.MULTITASKING, AccessRequirement.SHIZUKU, true),
-        FeatureDescriptor("media-notification-controls", "Media Notification Controls", ExperienceArea.MEDIA, AccessRequirement.RUNTIME_PERMISSION, true)
+        FeatureDescriptor("split-screen-layout", "Freeform Split Layout", ExperienceArea.MULTITASKING, AccessRequirement.NONE, true),
+        FeatureDescriptor("media-notification-controls", "Media Notification Controls", ExperienceArea.MEDIA, AccessRequirement.NOTIFICATION_LISTENER_ACCESS, true)
     )
 }
 
