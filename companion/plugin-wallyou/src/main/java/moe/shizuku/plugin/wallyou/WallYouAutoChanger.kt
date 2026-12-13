@@ -98,7 +98,7 @@ object WallYouChangerPrefs {
 
     val ALL_ONLINE_SOURCES = listOf(
         "Wallhaven", "Unsplash", "Pixabay", "Bing",
-        "Reddit", "Windows Spotlight", "WallpaperCave", "Zedge",
+        "Reddit", "Windows Spotlight", "WallpaperCave", "Zedge", "Unsplash Likes",
         "Google Pixel", "NASA", "OWalls", "Wikipedia", "Picsum",
         "Lemmy", "Imgth"
     )
@@ -253,15 +253,20 @@ class WallYouAutoChanger(
                 return runOnlineChange()
             }
 
-            val candidates = when (sourceType) {
-                WallpaperSourceType.GALLERY_FOLDER -> queryFolderImages(applicationContext)
-                WallpaperSourceType.DOWNLOADED_WALLPAPERS -> queryDownloadedWallpapers(applicationContext)
+            val candidates: List<String> = when (sourceType) {
+                WallpaperSourceType.GALLERY_FOLDER ->
+                    queryFolderImages(applicationContext).map(Uri::toString)
+                WallpaperSourceType.DOWNLOADED_WALLPAPERS ->
+                    queryDownloadedWallpapers(applicationContext).map(Uri::toString)
                 WallpaperSourceType.ONLINE_SOURCES -> emptyList()
-                WallpaperSourceType.FAVORITES_ONLY -> emptyList()
+                WallpaperSourceType.FAVORITES_ONLY ->
+                    WallYouFavoritesManager.getFavorites(applicationContext)
+                        .map { it.imgSrc }
+                        .filter { it.isNotBlank() && Uri.parse(it).scheme in setOf("https", "http") }
             }
 
             if (candidates.isEmpty()) {
-                Log.w(TAG, "No wallpaper candidates found")
+                Log.w(TAG, "No wallpaper candidates found for source $sourceType")
                 return Result.failure()
             }
 
@@ -269,7 +274,7 @@ class WallYouAutoChanger(
             val lastUri = WallYouChangerPrefs.getLastWallpaperUri(applicationContext)
             val selectedUri = if (shuffle) {
                 val pool = if (candidates.size > 1 && lastUri != null) {
-                    candidates.filter { it.toString() != lastUri }.ifEmpty { candidates }
+                    candidates.filterNot { it == lastUri }.ifEmpty { candidates }
                 } else {
                     candidates
                 }
@@ -280,23 +285,29 @@ class WallYouAutoChanger(
                 candidates[nextIndex]
             }
 
-            val bitmap = applicationContext.contentResolver.openInputStream(selectedUri)?.use { stream ->
-                BitmapFactory.decodeStream(stream)
+            val parsedUri = Uri.parse(selectedUri)
+            val bitmap = if (parsedUri.scheme == "content" || parsedUri.scheme == "file") {
+                applicationContext.contentResolver.openInputStream(parsedUri)?.use(BitmapFactory::decodeStream)
+            } else {
+                WallpaperManagerHelper.fetchBitmap(applicationContext, selectedUri)
             }
 
             if (bitmap == null) {
-                Log.e(TAG, "Failed to decode bitmap from $selectedUri")
+                Log.e(TAG, "Failed to decode wallpaper from $selectedUri")
                 return Result.retry()
             }
 
             val targetMode = WallYouChangerPrefs.getTargetMode(applicationContext)
-            val applyResult = WallpaperManagerHelper.applyWallpaper(applicationContext, bitmap, targetMode)
-            bitmap.recycle()
+            val applyResult = try {
+                WallpaperManagerHelper.applyWallpaper(applicationContext, bitmap, targetMode)
+            } finally {
+                if (!bitmap.isRecycled) bitmap.recycle()
+            }
 
             if (applyResult.isSuccess) {
-                WallYouChangerPrefs.setLastWallpaperUri(applicationContext, selectedUri.toString())
+                WallYouChangerPrefs.setLastWallpaperUri(applicationContext, selectedUri)
                 WallYouChangerPrefs.setLastChangedTime(applicationContext, System.currentTimeMillis())
-                WallYouChangerPrefs.recordHistory(applicationContext, sourceType.title, selectedUri.toString())
+                WallYouChangerPrefs.recordHistory(applicationContext, sourceType.title, selectedUri)
                 Result.success()
             } else {
                 Log.e(TAG, "Failed to apply wallpaper", applyResult.exceptionOrNull())
