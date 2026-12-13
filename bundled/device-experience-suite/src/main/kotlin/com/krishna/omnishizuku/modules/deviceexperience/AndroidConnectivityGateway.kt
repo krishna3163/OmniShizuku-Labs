@@ -4,6 +4,8 @@ package com.krishna.omnishizuku.modules.deviceexperience
 
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 
 sealed interface QuietProfileResult {
     data class Applied(val previousFilter: Int) : QuietProfileResult
@@ -21,6 +23,8 @@ class AndroidConnectivityGateway(context: Context) {
     private val preferences = appContext.getSharedPreferences("device_experience_connectivity", Context.MODE_PRIVATE)
     @Volatile private var previousFilter: Int? =
         preferences.getInt(KEY_PREVIOUS_FILTER, -1).takeIf { it >= 0 }
+
+    fun notificationPolicyAccessSettingsIntent(): Intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
 
     fun apply(profile: ConnectivityProfile): QuietProfileResult {
         ConnectivityPolicy.validate(profile)?.let { return QuietProfileResult.Failed(it) }
