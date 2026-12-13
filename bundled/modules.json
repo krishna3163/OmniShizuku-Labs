@@ -18,7 +18,7 @@
       "id": "universal-debloater",
       "name": "Universal Debloater",
       "gradlePath": ":labs:universal-debloater",
-      "status": "application-to-library-refactor-required"
+      "status": "native-library-initial-implementation-host-gateway-and-device-validation-required"
     },
     {
       "id": "dolphy-hardware-lab",
