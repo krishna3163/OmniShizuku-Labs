@@ -13,7 +13,7 @@ package com.krishna.omnishizuku.modules.deviceexperience
 object DeviceExperienceSuiteModule {
     const val ID = "device-experience-suite"
     const val NAME = "Device Experience Suite"
-    const val VERSION = "0.1.0"
+    const val VERSION = "0.2.0"
     const val MIN_ANDROID_API = 26
 }
 
@@ -165,6 +165,9 @@ object RoutinePolicy {
             "Time-window trigger must use HH:mm-HH:mm format."
         routine.trigger != RoutineTrigger.TIME_WINDOW && routine.triggerValue != null ->
             "Only time-window triggers may contain a trigger value."
+        routine.trigger == RoutineTrigger.TIME_WINDOW && routine.triggerValue != null &&
+            routine.triggerValue.substringBefore("-") == routine.triggerValue.substringAfter("-") ->
+            "Time-window start and end cannot be equal."
         routine.actions.isEmpty() -> "A routine must contain at least one action."
         routine.actions.size > 12 -> "A routine cannot contain more than 12 actions."
         routine.actions.any { it.value.length > 128 || it.value.contains('\n') } ->
