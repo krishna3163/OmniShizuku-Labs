@@ -118,6 +118,7 @@ fun WallYouScreen(
 
     fun loadWallpapers(reset: Boolean = false) {
         scope.launch {
+            if (loading) return@launch
             if (reset) {
                 page = 1
                 wallpapers = emptyList()
@@ -173,7 +174,9 @@ fun WallYouScreen(
                 if (results.isEmpty() && currentPage == 1) {
                     errorMessage = "No wallpapers returned from ${selectedEngine.name}"
                 } else {
-                    wallpapers = if (reset) results else (wallpapers + results).distinctBy { it.imgSrc }
+                    wallpapers = if (reset) results.distinctBy { it.imgSrc }
+                    else (wallpapers + results).distinctBy { it.imgSrc }
+                    page = currentPage + 1
                 }
             } catch (e: Exception) {
                 errorMessage = e.localizedMessage ?: "Failed to load wallpapers"
@@ -183,7 +186,9 @@ fun WallYouScreen(
         }
     }
 
-    LaunchedEffect(selectedEngine, activeTag) {
+    // Search is debounced so typing does not issue one network request per character.
+    LaunchedEffect(selectedEngine, activeTag, searchQuery) {
+        if (searchQuery.isNotBlank()) kotlinx.coroutines.delay(400)
         loadWallpapers(reset = true)
     }
 
@@ -329,14 +334,11 @@ fun WallYouScreen(
                                 if (searchQuery.isNotBlank()) {
                                     IconButton(onClick = {
                                         searchQuery = ""
-                                        loadWallpapers(reset = true)
                                     }) {
                                         Icon(Icons.Default.Close, contentDescription = "Clear")
                                     }
                                 } else {
-                                    IconButton(onClick = { loadWallpapers(reset = true) }) {
-                                        Icon(Icons.Default.Search, contentDescription = "Search")
-                                    }
+                                    Icon(Icons.Default.Search, contentDescription = "Search")
                                 }
                             }
                         )
@@ -355,7 +357,6 @@ fun WallYouScreen(
                                 onClick = {
                                     activeTag = tag
                                     searchQuery = ""
-                                    loadWallpapers(reset = true)
                                 },
                                 label = { Text(tag, fontSize = 12.sp) },
                                 shape = RoundedCornerShape(8.dp),
@@ -425,6 +426,30 @@ fun WallYouScreen(
                                 }
                             }
                         }
+                    } else if (wallpapers.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    Icons.Outlined.Wallpaper,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(44.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text("No wallpapers found", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Try another category or search term.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                TextButton(onClick = { loadWallpapers(reset = true) }) {
+                                    Text("Try again")
+                                }
+                            }
+                        }
                     } else {
                         WallpaperGridList(
                             wallpapers = wallpapers,
@@ -436,7 +461,6 @@ fun WallYouScreen(
                             ),
                             isLoadingMore = loading,
                             onLoadMore = {
-                                page += 1
                                 loadWallpapers(reset = false)
                             }
                         )
