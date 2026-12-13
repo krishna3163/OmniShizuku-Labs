@@ -29,12 +29,13 @@ class AndroidDisplayGateway(context: Context) {
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return DisplayApplyResult.Unsupported
         return try {
-            val mode = when {
-                !rule.enabled -> UiModeManager.MODE_NIGHT_NO
-                rule.scheduleStartMinute != null -> UiModeManager.MODE_NIGHT_AUTO
-                else -> UiModeManager.MODE_NIGHT_YES
+            if (rule.scheduleStartMinute != null) {
+                PerAppDarkModeScheduler(appContext).save(rule).getOrThrow()
+            } else {
+                uiMode.setApplicationNightMode(
+                    if (rule.enabled) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO
+                )
             }
-            uiMode.setApplicationNightMode(mode)
             DisplayApplyResult.Applied(AppColorTokens(0xFF6750A4.toInt(), 100))
         } catch (error: Throwable) {
             DisplayApplyResult.Failed(error.message ?: "Unable to apply host app night mode.")
