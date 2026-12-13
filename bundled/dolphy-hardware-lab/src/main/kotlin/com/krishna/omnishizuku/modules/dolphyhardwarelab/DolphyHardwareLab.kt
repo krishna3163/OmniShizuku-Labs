@@ -5,12 +5,13 @@ package com.krishna.omnishizuku.modules.dolphyhardwarelab
 object DolphyHardwareLabModule {
     const val ID = "dolphy-hardware-lab"
     const val NAME = "Dolphy Hardware Lab"
-    const val VERSION = "0.1.0"
+    const val VERSION = "0.2.0"
     const val MIN_ANDROID_API = 26
 }
 
 enum class HardwareCapability {
-    NFC, BLUETOOTH, BLE, INFRARED, USB_HOST, WIFI, GPS, CAMERA, MICROPHONE
+    NFC, BLUETOOTH, BLE, INFRARED, USB_HOST, WIFI, GPS, CAMERA, MICROPHONE,
+    ACCELEROMETER, GYROSCOPE, MAGNETOMETER, PROXIMITY, LIGHT_SENSOR, BAROMETER, STEP_COUNTER
 }
 
 enum class CapabilityState { AVAILABLE, UNAVAILABLE, PERMISSION_REQUIRED, UNKNOWN }
@@ -27,10 +28,15 @@ fun interface HardwareProbe {
 
 data class HardwareInventory(val reports: List<CapabilityReport>) {
     fun stateOf(capability: HardwareCapability): CapabilityState =
-        reports.firstOrNull { it.capability == capability }?.state ?: CapabilityState.UNKNOWN
+        reports.lastOrNull { it.capability == capability }?.state ?: CapabilityState.UNKNOWN
 
     fun available(): Set<HardwareCapability> =
-        reports.filter { it.state == CapabilityState.AVAILABLE }.mapTo(linkedSetOf()) { it.capability }
+        reports.filter { it.state == CapabilityState.AVAILABLE }
+            .mapTo(linkedSetOf()) { it.capability }
+
+    fun unknown(): Set<HardwareCapability> =
+        reports.filter { it.state == CapabilityState.UNKNOWN }
+            .mapTo(linkedSetOf()) { it.capability }
 }
 
 object HardwareInventoryScanner {
@@ -53,6 +59,14 @@ data class HardwareFinding(
     val code: String,
     val severity: FindingSeverity,
     val message: String
+)
+
+data class HardwareDiagnosticSummary(
+    val availableCount: Int,
+    val unavailableCount: Int,
+    val permissionRequiredCount: Int,
+    val unknownCount: Int,
+    val findings: List<HardwareFinding>
 )
 
 object HardwareDiagnostics {
@@ -79,10 +93,20 @@ object HardwareDiagnostics {
             ))
         }
     }
+
+    fun summarize(inventory: HardwareInventory): HardwareDiagnosticSummary =
+        HardwareDiagnosticSummary(
+            availableCount = inventory.reports.count { it.state == CapabilityState.AVAILABLE },
+            unavailableCount = inventory.reports.count { it.state == CapabilityState.UNAVAILABLE },
+            permissionRequiredCount = inventory.reports.count { it.state == CapabilityState.PERMISSION_REQUIRED },
+            unknownCount = inventory.reports.count { it.state == CapabilityState.UNKNOWN },
+            findings = evaluate(inventory)
+        )
 }
 
 /** Local capability inspection only. No RF transmission, tag writes, network scans or data upload. */
 class DolphyHardwareLab(private val probe: HardwareProbe) {
     fun inspect(): HardwareInventory = HardwareInventoryScanner.scan(probe)
     fun diagnose(): List<HardwareFinding> = HardwareDiagnostics.evaluate(inspect())
+    fun summary(): HardwareDiagnosticSummary = HardwareDiagnostics.summarize(inspect())
 }

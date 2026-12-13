@@ -1,14 +1,19 @@
 # Dolphy Hardware Lab
 
-**Status:** clean-room local hardware capability inventory and diagnostic core; platform probes and interactive tools pending.
+**Status:** clean-room local capability inventory and diagnostic core; interactive hardware tools and device validation pending.
 
-This library models NFC, Bluetooth, BLE, infrared, USB host, Wi-Fi, GPS, camera and microphone capability availability. Probe failures are reported as unknown rather than crashing the scan.
+The library inventories Android-declared hardware features:
+- NFC, Bluetooth, BLE, infrared, USB host, Wi-Fi, GPS, camera and microphone.
+- Accelerometer, gyroscope, magnetometer, proximity, light, barometer and step-counter sensors.
+
+It produces structured reports and a summary of available, unavailable, permission-required and unknown capabilities. Probe failures are reported as unknown rather than crashing the scan.
 
 ## Safety and privacy boundary
 
-- Initial implementation performs local capability inspection only.
+- Platform inspection is local and does not collect device identifiers or sensor readings.
 - No RF transmission, NFC tag writes, network scans, device pairing, remote control, data upload or plugin execution is included.
-- A future platform probe must request permissions only when a user opens the relevant feature and must explain why they are needed.
+- Sensor presence checks query availability only; they do not register listeners or collect motion/environment data.
+- A future interactive feature must request runtime permissions only after the user opens that feature and explain the purpose.
 - Hardware presence does not guarantee OEM firmware support or operational compatibility.
 
 ## Build
@@ -17,4 +22,4 @@ This library models NFC, Bluetooth, BLE, infrared, USB host, Wi-Fi, GPS, camera 
 
 ## Validation
 
-Unit tests cover complete inventory generation, failed probes, mismatched results and diagnostic findings. Real hardware validation remains pending.
+Unit tests cover inventory completeness, failed probes, mismatched results, diagnostic findings and summary counts. Real hardware validation remains pending.
