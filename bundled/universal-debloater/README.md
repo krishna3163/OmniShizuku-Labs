@@ -53,12 +53,12 @@ The UI passes confirmedByUser=true only after the user taps the positive action 
 
 ## Build and tests
 
-This repository root includes both :systemui-tuner and :universal-debloater as isolated Android library modules. No application or APK is produced.
+This repository root includes both :labs:systemui-tuner and :labs:universal-debloater as isolated Android library modules. No application or APK is produced.
 
 Run:
 
 ~~~bash
-gradle --no-daemon :universal-debloater:testDebugUnitTest :universal-debloater:assembleDebug
+gradle --no-daemon :labs:universal-debloater:testDebugUnitTest :labs:universal-debloater:assembleDebug
 ~~~
 
 CI uses JDK 17, Gradle 8.13 and Android SDK 36. JVM tests cover package-name validation, protected package policy, fail-closed access, explicit confirmation, stale inventory and typed backend operations.
