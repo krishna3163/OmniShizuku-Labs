@@ -12,6 +12,7 @@ on:
       - "bundled/enforcedoze/**"
       - "bundled/shizutools-suite/**"
       - "bundled/dolphy-hardware-lab/**"
+      - "bundled/device-experience-suite/**"
       - ".github/workflows/36-clean-room-libraries.yml"
   push:
     branches: [main]
@@ -23,6 +24,7 @@ on:
       - "bundled/enforcedoze/**"
       - "bundled/shizutools-suite/**"
       - "bundled/dolphy-hardware-lab/**"
+      - "bundled/device-experience-suite/**"
       - ".github/workflows/36-clean-room-libraries.yml"
   workflow_dispatch:
 
@@ -35,13 +37,11 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Install Android 36 SDK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
@@ -51,12 +51,10 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
-
       - name: Set up Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-
       - name: Compile libraries and run unit tests
         run: >-
           gradle --no-daemon
@@ -68,7 +66,8 @@ jobs:
           :labs:shizutools-suite:assembleDebug
           :labs:dolphy-hardware-lab:testDebugUnitTest
           :labs:dolphy-hardware-lab:assembleDebug
-
+          :labs:device-experience-suite:testDebugUnitTest
+          :labs:device-experience-suite:assembleDebug
       - name: Upload JUnit results
         if: always()
         uses: actions/upload-artifact@v4
@@ -79,5 +78,6 @@ jobs:
             bundled/enforcedoze/build/test-results/testDebugUnitTest/
             bundled/shizutools-suite/build/test-results/testDebugUnitTest/
             bundled/dolphy-hardware-lab/build/test-results/testDebugUnitTest/
+            bundled/device-experience-suite/build/test-results/testDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 14
