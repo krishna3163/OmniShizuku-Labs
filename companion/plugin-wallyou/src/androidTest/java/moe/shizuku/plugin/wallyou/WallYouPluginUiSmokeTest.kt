@@ -22,5 +22,17 @@ class WallYouPluginUiSmokeTest {
         composeRule.onNodeWithText("WallYou").assertIsDisplayed()
         composeRule.onNodeWithText("Explore").assertIsDisplayed()
         composeRule.onNodeWithText("Favorites (0)").assertIsDisplayed()
+        composeRule.onNodeWithText("Recent").assertIsDisplayed()
+    }
+
+    @Test
+    fun recentTabShowsItsEmptyState() {
+        composeRule.setContent {
+            MaterialTheme {
+                WallYouScreen(onBack = {}, onOpenSettings = {})
+            }
+        }
+        composeRule.onNodeWithText("Recent").performClick()
+        composeRule.onNodeWithText("Wallpapers you open will appear here.").assertIsDisplayed()
     }
 }
