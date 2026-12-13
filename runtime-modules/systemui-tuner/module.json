@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "org.omnishizuku.systemui.tuner",
+  "name": "SystemUI Tuner",
+  "version": "1.0.0",
+  "description": "Declarative settings controls; host implementation and capability review are required before activation.",
+  "author": "OmniShizuku",
+  "license": "GPL-3.0",
+  "minHostVersion": "1.0.0",
+  "minAndroidApi": 26,
+  "maxAndroidApi": 100,
+  "source": {
+    "repository": "krishna3163/OmniShizuku-Labs",
+    "commit": "8103927f44f8a31cc942a5d9c16f06f02bf07a8f"
+  },
+  "capabilities": [
+    "settings.read",
+    "settings.write"
+  ],
+  "settings": [
+    {
+      "namespace": "secure",
+      "key": "clock_seconds"
+    },
+    {
+      "namespace": "secure",
+      "key": "status_bar_show_battery_percent"
+    },
+    {
+      "namespace": "global",
+      "key": "animator_duration_scale"
+    }
+  ]
+}\n

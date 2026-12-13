@@ -1,0 +1,23 @@
+name: Validate Runtime Modules
+on:
+  push:
+    branches: ["main"]
+    paths: ["runtime-modules/**","schemas/**","scripts/validate_runtime_modules.py","tests/test_validate_runtime_modules.py",".github/workflows/validate-runtime-modules.yml"]
+  pull_request:
+    branches: ["main"]
+    paths: ["runtime-modules/**","schemas/**","scripts/validate_runtime_modules.py","tests/test_validate_runtime_modules.py",".github/workflows/validate-runtime-modules.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Validate manifests and reject executable payloads
+        run: python3 scripts/validate_runtime_modules.py
+      - name: Run validator tests
+        run: python3 -m unittest discover -s tests -p "test_validate_runtime_modules.py" -v
