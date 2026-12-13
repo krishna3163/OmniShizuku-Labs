@@ -1,0 +1,11 @@
+name: License inventory
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  licenses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          find . -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' -o -iname 'NOTICE*' \) -not -path './.git/*' -print
+          test -f README.md

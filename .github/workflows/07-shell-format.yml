@@ -1,0 +1,10 @@
+name: Shell format
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  shfmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y shfmt
+      - run: find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 -r shfmt -d
