@@ -52,6 +52,10 @@ Gateway methods are synchronous and are invoked off the main thread. They must r
 - The library does not claim to control Quick Settings tiles, status-bar layout, notification behavior, or SystemUI restart behavior.
 - Device validation is required before calling the feature production-ready.
 
+## Licensing and provenance
+
+Copyright 2026 Krishna Kumar. This first-party library is licensed under GPL-3.0-only; see the repository-root [LICENSE](../../LICENSE). The legacy ADB module carries a separate license copy so its generated ZIP can retain the required terms. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Legacy source
 
-The original ADB module and ZIP remain unchanged as migration references under `modules/systemui-tuner/` and `zips/`. They are not packaged into this library.
+The original ADB module remains under `modules/systemui-tuner/`. Its ZIP is rebuilt from that directory by `scripts/validate_labs_store.py`, so the module's LICENSE and attribution notice are included in the generated archive.
