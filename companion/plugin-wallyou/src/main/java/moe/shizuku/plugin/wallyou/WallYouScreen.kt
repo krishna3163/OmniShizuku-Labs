@@ -922,18 +922,32 @@ private fun WallpaperDetailDialog(
                             onClick = {
                                 scope.launch {
                                     isDownloading = true
-                                    val bmp = filteredBitmap ?: rawBitmap ?: WallpaperManagerHelper.fetchBitmap(context, wallpaper.imgSrc)
-                                    if (bmp != null) {
-                                        val res = WallpaperManagerHelper.saveToGallery(context, bmp, wallpaper.title)
-                                        if (res.isSuccess) {
-                                            Toast.makeText(context, "Saved to Pictures/WallYou!", Toast.LENGTH_SHORT).show()
+                                    try {
+                                        val bmp = filteredBitmap ?: rawBitmap
+                                            ?: WallpaperManagerHelper.fetchBitmap(context, wallpaper.imgSrc)
+                                        if (bmp == null) {
+                                            Toast.makeText(context, "Could not download image", Toast.LENGTH_SHORT).show()
                                         } else {
-                                            Toast.makeText(context, "Failed to save: ${res.exceptionOrNull()?.message}", Toast.LENGTH_SHORT).show()
+                                            val res = WallpaperManagerHelper.saveToGallery(context, bmp, wallpaper.title)
+                                            if (res.isSuccess) {
+                                                Toast.makeText(context, "Saved to Pictures/WallYou!", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Failed to save: ${res.exceptionOrNull()?.message}",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
                                         }
-                                    } else {
-                                        Toast.makeText(context, "Could not download image", Toast.LENGTH_SHORT).show()
+                                    } catch (e: Exception) {
+                                        Toast.makeText(
+                                            context,
+                                            "Download failed: ${e.localizedMessage ?: "Unknown error"}",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } finally {
+                                        isDownloading = false
                                     }
-                                    isDownloading = false
                                 }
                             },
                             modifier = Modifier.height(54.dp),
@@ -966,18 +980,32 @@ private fun WallpaperDetailDialog(
                                     showApplyChoiceDialog = false
                                     scope.launch {
                                         isApplying = true
-                                        val bmp = filteredBitmap ?: rawBitmap ?: WallpaperManagerHelper.fetchBitmap(context, wallpaper.imgSrc)
-                                        if (bmp != null) {
-                                            val res = WallpaperManagerHelper.applyWallpaper(context, bmp, target)
-                                            if (res.isSuccess) {
-                                                Toast.makeText(context, "Applied to ${target.title} successfully!", Toast.LENGTH_SHORT).show()
+                                        try {
+                                            val bmp = filteredBitmap ?: rawBitmap
+                                                ?: WallpaperManagerHelper.fetchBitmap(context, wallpaper.imgSrc)
+                                            if (bmp == null) {
+                                                Toast.makeText(context, "Failed to download wallpaper bitmap", Toast.LENGTH_SHORT).show()
                                             } else {
-                                                Toast.makeText(context, "Error: ${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                                                val res = WallpaperManagerHelper.applyWallpaper(context, bmp, target)
+                                                if (res.isSuccess) {
+                                                    Toast.makeText(context, "Applied to ${target.title} successfully!", Toast.LENGTH_SHORT).show()
+                                                } else {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Error: ${res.exceptionOrNull()?.message}",
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
+                                                }
                                             }
-                                        } else {
-                                            Toast.makeText(context, "Failed to download wallpaper bitmap", Toast.LENGTH_SHORT).show()
+                                        } catch (e: Exception) {
+                                            Toast.makeText(
+                                                context,
+                                                "Apply failed: ${e.localizedMessage ?: "Unknown error"}",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        } finally {
+                                            isApplying = false
                                         }
-                                        isApplying = false
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
