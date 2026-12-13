@@ -69,7 +69,7 @@ object WallYouBackupManager {
             }
 
             val presetsJson = root.getJSONArray("filterPresets").toString()
-            require(presetsJson.length() <= 64_000)
+            require(presetsJson.length <= 64_000)
             val presetArray = JSONArray(presetsJson)
             require(presetArray.length() <= 20)
             val presetIds = mutableSetOf<String>()
