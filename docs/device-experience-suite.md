@@ -18,7 +18,7 @@ The Device Experience Suite is a first-party Android library with typed feature 
 | Connectivity | Validated quiet/restore preference model with emergency-service invariant | No radio, carrier, call-blocking or emergency-call manipulation |
 | Per-app audio route and volume | Typed, validated intent models | Android does not provide a general public API to route/mix arbitrary third-party app audio; host/OEM support is required |
 | Modes and routines | Bounded typed trigger/action model with per-action validation | Trigger observation, persistence and scheduling remain host integration work |
-| Split-screen | Validated two-package launch plan and safe pane ratio | Actual launch behavior is dependent on Android multi-window/OEM policy and host Activity context |
+| Split-screen | Public adjacent-task launch request for two launchable packages using FLAG_ACTIVITY_LAUNCH_ADJACENT | Android/OEM policy chooses the final arrangement; requested pane ratio cannot be forced through this public API |
 
 ## Host integration contract
 
@@ -34,7 +34,7 @@ This library does not execute shell text, Python plugins, downloaded code, arbit
 
 ## Compatibility and limitations
 
-The Android audio effect APIs are device-dependent. Equalizer, NoiseSuppressor and AutomaticGainControl may be unavailable or reject a session. Effects are attached only to sessions owned by the host process and must be closed when the corresponding audio session ends. MediaSessionManager requires notification-listener access and only exposes apps with active media sessions.
+The Android audio effect APIs are device-dependent. Equalizer, NoiseSuppressor and AutomaticGainControl may be unavailable or reject a session. Effects are attached only to sessions owned by the host process and must be closed when the corresponding audio session ends. MediaSessionManager requires notification-listener access and only exposes apps with active media sessions. Split-screen launch uses the public adjacent-task flag; the operating system may ignore adjacency or refuse the request, and the library cannot enforce the requested pane ratio.
 
 The remaining system-wide and OEM-specific capabilities are not represented as completed merely because their policy models exist. No production-ready claim should be made until host navigation, Shizuku integration, API compatibility, automated tests and a real-device matrix pass.
 
