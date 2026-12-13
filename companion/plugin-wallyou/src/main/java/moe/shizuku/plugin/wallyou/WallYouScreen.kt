@@ -106,6 +106,7 @@ fun WallYouScreen(
     var loading by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(1) }
     var requestGeneration by remember { mutableIntStateOf(0) }
+    var hasMorePages by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var activeWallpaperDetail by remember { mutableStateOf<Wallpaper?>(null) }
 
@@ -123,6 +124,7 @@ fun WallYouScreen(
             val requestId = ++requestGeneration
             if (reset) {
                 page = 1
+                hasMorePages = true
                 wallpapers = emptyList()
             }
             loading = true
@@ -174,8 +176,12 @@ fun WallYouScreen(
                 }
 
                 if (requestId != requestGeneration) return@launch
-                if (results.isEmpty() && currentPage == 1) {
-                    errorMessage = "No wallpapers returned from ${selectedEngine.name}"
+                if (results.isEmpty()) {
+                    if (currentPage == 1) {
+                        errorMessage = "No wallpapers returned from ${selectedEngine.name}"
+                    } else {
+                        hasMorePages = false
+                    }
                 } else {
                     wallpapers = if (reset) results.distinctBy { it.imgSrc }
                     else (wallpapers + results).distinctBy { it.imgSrc }
@@ -459,7 +465,7 @@ fun WallYouScreen(
                         WallpaperGridList(
                             wallpapers = wallpapers,
                             onWallpaperClick = { activeWallpaperDetail = it },
-                            canLoadMore = selectedEngine.name in listOf(
+                            canLoadMore = hasMorePages && selectedEngine.name in listOf(
                                 "Wallhaven", "Pixabay", "Unsplash",
                                 "WallpaperCave", "Zedge", "Bing", "Google Pixel",
                                 "Reddit", "Lemmy", "Imgth", "Picsum"
