@@ -92,6 +92,39 @@ class GuardedSystemUiSettingsGatewayTest {
         )
     }
 
+    @Test fun iconBlacklistCannotDropExistingUnknownOemTokens() {
+        val backend = FakeBackend().apply { stored = "wifi,carrier_custom" }
+        val result = GuardedSystemUiSettingsGateway(backend).write(
+            SystemUiSetting.ICON_BLACKLIST,
+            SystemUiSettingValue.HiddenIcons(setOf(StatusBarSlot.CLOCK))
+        )
+        assertEquals(SystemUiOperationResult.Rejected(FailureReason.INVALID_VALUE), result)
+        assertEquals("wifi,carrier_custom", backend.stored)
+    }
+
+    @Test fun iconBlacklistAllowsChangingKnownIconsWhilePreservingOemTokens() {
+        val backend = FakeBackend().apply { stored = "wifi,carrier_custom" }
+        val result = GuardedSystemUiSettingsGateway(backend).write(
+            SystemUiSetting.ICON_BLACKLIST,
+            SystemUiSettingValue.HiddenIcons(
+                setOf(StatusBarSlot.CLOCK),
+                setOf("carrier_custom")
+            )
+        )
+        assertEquals(SystemUiOperationResult.Applied, result)
+        assertEquals("carrier_custom,clock", backend.stored)
+    }
+
+    @Test fun immersiveWriteRejectsCompoundOrUnknownExistingPolicy() {
+        val backend = FakeBackend().apply { stored = "immersive.full=apps,-com.example" }
+        val result = GuardedSystemUiSettingsGateway(backend).write(
+            SystemUiSetting.IMMERSIVE_POLICY,
+            SystemUiSettingValue.ImmersiveMode(SystemUiSettingValue.ImmersiveMode.Mode.STANDARD)
+        )
+        assertEquals(SystemUiOperationResult.Rejected(FailureReason.UNSUPPORTED_SETTING), result)
+        assertEquals("immersive.full=apps,-com.example", backend.stored)
+    }
+
     @Test fun standardImmersiveModeDeletesOnlyThePolicyKey() {
         val backend = FakeBackend()
         val result = GuardedSystemUiSettingsGateway(backend).write(
