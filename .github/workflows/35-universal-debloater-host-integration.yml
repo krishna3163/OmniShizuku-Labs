@@ -91,6 +91,13 @@ jobs:
           ref: ${{ inputs.host_ref }}
           path: host-app
 
+      - name: Check out library contract
+        uses: actions/checkout@v4
+        with:
+          repository: krishna3163/OmniShizuku-Labs
+          ref: main
+          path: labs
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
