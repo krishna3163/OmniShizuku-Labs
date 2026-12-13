@@ -105,6 +105,7 @@ fun WallYouScreen(
 
     var wallpapers by remember { mutableStateOf<List<Wallpaper>>(emptyList()) }
     var favorites by remember { mutableStateOf<List<Wallpaper>>(emptyList()) }
+    var recentlyViewed by remember { mutableStateOf(WallYouRecentlyViewedManager.get(context)) }
     var loading by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(1) }
     var requestGeneration by remember { mutableIntStateOf(0) }
@@ -114,6 +115,11 @@ fun WallYouScreen(
 
     fun refreshFavorites() {
         favorites = WallYouFavoritesManager.getFavorites(context)
+    }
+
+    fun openWallpaper(wallpaper: Wallpaper) {
+        recentlyViewed = WallYouRecentlyViewedManager.record(context, wallpaper)
+        activeWallpaperDetail = wallpaper
     }
 
     LaunchedEffect(Unit) {
@@ -266,7 +272,7 @@ fun WallYouScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Main Navigation Tabs (Explore vs Favorites)
+            // Main navigation: Explore, Favorites and private local history.
             TabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -293,6 +299,20 @@ fun WallYouScreen(
                             Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Favorites (${favorites.size})", fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                )
+                Tab(
+                    selected = selectedTab == 2,
+                    onClick = {
+                        selectedTab = 2
+                        recentlyViewed = WallYouRecentlyViewedManager.get(context)
+                    },
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Recent", fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Normal)
                         }
                     }
                 )
@@ -501,7 +521,7 @@ fun WallYouScreen(
                     } else {
                         WallpaperGridList(
                             wallpapers = wallpapers,
-                            onWallpaperClick = { activeWallpaperDetail = it },
+                            onWallpaperClick = { openWallpaper(it) },
                             canLoadMore = hasMorePages && selectedEngine.name in listOf(
                                 "Wallhaven", "Pixabay", "Unsplash",
                                 "WallpaperCave", "Zedge", "Bing", "Google Pixel",
@@ -514,7 +534,7 @@ fun WallYouScreen(
                         )
                     }
                 }
-            } else {
+            } else if (selectedTab == 1) {
                 // Favorites Tab
                 if (favorites.isEmpty()) {
                     Box(
@@ -553,6 +573,36 @@ fun WallYouScreen(
                         isLoadingMore = false,
                         onLoadMore = {}
                     )
+                }
+            } else {
+                // Recently viewed wallpapers stay on-device and can be reopened or cleared.
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Recently viewed (${recentlyViewed.size})", style = MaterialTheme.typography.titleMedium)
+                        if (recentlyViewed.isNotEmpty()) {
+                            TextButton(onClick = {
+                                WallYouRecentlyViewedManager.clear(context)
+                                recentlyViewed = emptyList()
+                            }) { Text("Clear") }
+                        }
+                    }
+                    if (recentlyViewed.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("Wallpapers you open will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else {
+                        WallpaperGridList(
+                            wallpapers = recentlyViewed,
+                            onWallpaperClick = { openWallpaper(it) },
+                            canLoadMore = false,
+                            isLoadingMore = false,
+                            onLoadMore = {}
+                        )
+                    }
                 }
             }
         }
