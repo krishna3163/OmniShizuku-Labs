@@ -52,7 +52,7 @@ This roadmap defines the post-P0 delivery phases for the standalone WallYou comp
 
 ## P6 — Backup and restore
 
-- [x] Versioned JSON backup for favorites, collections and rotation preferences.
+- [x] Versioned JSON backup for favorites, collections, saved filter presets and rotation preferences.
 - [x] Validate schema, counts, enums, values and nested wallpaper URLs before applying data.
 - [x] Bound backup file reads and reject oversized or unsupported backups.
 - [x] Restore rotation scheduling based on restored enabled state.
