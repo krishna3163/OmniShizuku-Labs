@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Krishna Kumar
+# SPDX-License-Identifier: GPL-3.0-only
+name: SystemUI Tuner Android build and unit tests
+
+on:
+  pull_request:
+    paths:
+      - "settings.gradle"
+      - "build.gradle"
+      - "gradle.properties"
+      - "bundled/systemui-tuner/**"
+      - ".github/workflows/33-systemui-tuner-android-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "settings.gradle"
+      - "build.gradle"
+      - "gradle.properties"
+      - "bundled/systemui-tuner/**"
+      - ".github/workflows/33-systemui-tuner-android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-library:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 36 SDK
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Compile library and run unit tests
+        run: gradle --no-daemon :systemui-tuner:testDebugUnitTest :systemui-tuner:assembleDebug
+
+      - name: Upload JUnit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: systemui-tuner-junit-results
+          path: bundled/systemui-tuner/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
