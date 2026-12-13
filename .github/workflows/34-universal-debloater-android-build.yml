@@ -52,7 +52,7 @@ jobs:
           gradle-version: "8.13"
 
       - name: Compile library and run unit tests
-        run: gradle --no-daemon :universal-debloater:testDebugUnitTest :universal-debloater:assembleDebug
+        run: gradle --no-daemon :labs:universal-debloater:testDebugUnitTest :labs:universal-debloater:assembleDebug
 
       - name: Upload JUnit results
         if: always()
