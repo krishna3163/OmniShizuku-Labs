@@ -42,7 +42,7 @@
       "id": "device-experience-suite",
       "name": "Device Experience Suite",
       "gradlePath": ":labs:device-experience-suite",
-      "status": "clean-room-typed-feature-contracts-and-policy-tests-added-host-platform-adapters-and-device-validation-pending"
+      "status": "clean-room-policy-core-with-host-owned-android-audio-effects-and-media-session-adapters-added-remaining-system-oem-host-ui-and-device-validation-pending"
     }
   ]
 }
