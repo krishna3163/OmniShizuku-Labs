@@ -4,7 +4,6 @@ import android.app.WallpaperManager
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -20,7 +19,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
-import java.net.URL
 
 enum class WallpaperTargetMode(val title: String) {
     HOME("Home Screen"),
@@ -55,15 +53,10 @@ object WallpaperManagerHelper {
                 return@withContext bitmap
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Coil decode failed, attempting standard stream fallback", e)
+            Log.w(TAG, "Coil could not decode wallpaper image", e)
         }
 
-        // Direct stream fallback
-        runCatching {
-            URL(url).openStream().use { stream ->
-                BitmapFactory.decodeStream(stream)
-            }
-        }.getOrNull()
+        null
     }
 
     /**
