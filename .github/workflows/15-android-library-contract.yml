@@ -1,0 +1,19 @@
+name: Android library contract
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  library-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          files=list(Path('bundled').glob('*/build.gradle'))+list(Path('bundled').glob('*/build.gradle.kts'))
+          assert files, 'No bundled Gradle library modules found'
+          for p in files:
+              s=p.read_text()
+              assert 'com.android.library' in s, f'{p}: must apply com.android.library'
+              assert 'applicationId' not in s, f'{p}: applicationId forbidden'
+              print('Library contract OK:',p)
+          PY
