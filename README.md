@@ -36,7 +36,7 @@ The registry in [bundled/modules.json](bundled/modules.json) is authoritative.
 | Universal Debloater | Native library and guarded gateway are implemented; host adapter integration and device validation remain |
 | EnforceDoze | Library conversion; audit services, receivers and background lifecycle |
 | ShizuTools Suite | Library conversion; modularize tools and audit manifest/dependencies |
-| Dolphy Hardware Lab | Audit exported components, cleartext/network behavior, hardware permissions and licenses |
+| Dolphy Hardware Lab | Host reference only; locate and audit exact source, permissions, network behavior and licenses before porting to Labs |
 | ShizuCallRecorder | Review upstream source, GPL-3.0 additional terms, minSdk, recording consent/lawfulness and compatibility |
 
 A skeleton, interface, README or passing static check is not proof of a complete feature.
