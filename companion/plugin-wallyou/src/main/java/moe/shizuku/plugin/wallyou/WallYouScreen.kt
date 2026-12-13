@@ -105,6 +105,8 @@ fun WallYouScreen(
     var favorites by remember { mutableStateOf<List<Wallpaper>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(1) }
+    var requestGeneration by remember { mutableIntStateOf(0) }
+    var hasMorePages by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var activeWallpaperDetail by remember { mutableStateOf<Wallpaper?>(null) }
 
@@ -118,8 +120,11 @@ fun WallYouScreen(
 
     fun loadWallpapers(reset: Boolean = false) {
         scope.launch {
+            if (loading && !reset) return@launch
+            val requestId = ++requestGeneration
             if (reset) {
                 page = 1
+                hasMorePages = true
                 wallpapers = emptyList()
             }
             loading = true
@@ -170,20 +175,31 @@ fun WallYouScreen(
                     api.getWallpapers(currentPage)
                 }
 
-                if (results.isEmpty() && currentPage == 1) {
-                    errorMessage = "No wallpapers returned from ${selectedEngine.name}"
+                if (requestId != requestGeneration) return@launch
+                if (results.isEmpty()) {
+                    if (currentPage == 1) {
+                        errorMessage = "No wallpapers returned from ${selectedEngine.name}"
+                    } else {
+                        hasMorePages = false
+                    }
                 } else {
-                    wallpapers = if (reset) results else (wallpapers + results).distinctBy { it.imgSrc }
+                    wallpapers = if (reset) results.distinctBy { it.imgSrc }
+                    else (wallpapers + results).distinctBy { it.imgSrc }
+                    page = currentPage + 1
                 }
             } catch (e: Exception) {
-                errorMessage = e.localizedMessage ?: "Failed to load wallpapers"
+                if (requestId == requestGeneration) {
+                    errorMessage = e.localizedMessage ?: "Failed to load wallpapers"
+                }
             } finally {
-                loading = false
+                if (requestId == requestGeneration) loading = false
             }
         }
     }
 
-    LaunchedEffect(selectedEngine, activeTag) {
+    // Search is debounced so typing does not issue one network request per character.
+    LaunchedEffect(selectedEngine, activeTag, searchQuery) {
+        if (searchQuery.isNotBlank()) kotlinx.coroutines.delay(400)
         loadWallpapers(reset = true)
     }
 
@@ -329,20 +345,19 @@ fun WallYouScreen(
                                 if (searchQuery.isNotBlank()) {
                                     IconButton(onClick = {
                                         searchQuery = ""
-                                        loadWallpapers(reset = true)
                                     }) {
                                         Icon(Icons.Default.Close, contentDescription = "Clear")
                                     }
                                 } else {
-                                    IconButton(onClick = { loadWallpapers(reset = true) }) {
-                                        Icon(Icons.Default.Search, contentDescription = "Search")
-                                    }
+                                    Icon(Icons.Default.Search, contentDescription = "Search")
                                 }
                             }
                         )
                     }
 
-                    // Popular tags row
+                }
+
+                if (selectedEngine.supportsSearch) {
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -351,17 +366,14 @@ fun WallYouScreen(
                     ) {
                         items(POPULAR_TAGS) { tag ->
                             val isTagActive = activeTag == tag && searchQuery.isBlank()
-                            SuggestionChip(
+                            FilterChip(
+                                selected = isTagActive,
                                 onClick = {
                                     activeTag = tag
                                     searchQuery = ""
-                                    loadWallpapers(reset = true)
                                 },
                                 label = { Text(tag, fontSize = 12.sp) },
-                                shape = RoundedCornerShape(8.dp),
-                                colors = SuggestionChipDefaults.suggestionChipColors(
-                                    containerColor = if (isTagActive) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-                                )
+                                shape = RoundedCornerShape(8.dp)
                             )
                         }
                     }
@@ -425,18 +437,41 @@ fun WallYouScreen(
                                 }
                             }
                         }
+                    } else if (wallpapers.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    Icons.Outlined.Wallpaper,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(44.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text("No wallpapers found", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Try another category or search term.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                TextButton(onClick = { loadWallpapers(reset = true) }) {
+                                    Text("Try again")
+                                }
+                            }
+                        }
                     } else {
                         WallpaperGridList(
                             wallpapers = wallpapers,
                             onWallpaperClick = { activeWallpaperDetail = it },
-                            canLoadMore = selectedEngine.name in listOf(
+                            canLoadMore = hasMorePages && selectedEngine.name in listOf(
                                 "Wallhaven", "Pixabay", "Unsplash",
                                 "WallpaperCave", "Zedge", "Bing", "Google Pixel",
                                 "Reddit", "Lemmy", "Imgth", "Picsum"
                             ),
                             isLoadingMore = loading,
                             onLoadMore = {
-                                page += 1
                                 loadWallpapers(reset = false)
                             }
                         )
@@ -893,18 +928,32 @@ private fun WallpaperDetailDialog(
                             onClick = {
                                 scope.launch {
                                     isDownloading = true
-                                    val bmp = filteredBitmap ?: rawBitmap ?: WallpaperManagerHelper.fetchBitmap(context, wallpaper.imgSrc)
-                                    if (bmp != null) {
-                                        val res = WallpaperManagerHelper.saveToGallery(context, bmp, wallpaper.title)
-                                        if (res.isSuccess) {
-                                            Toast.makeText(context, "Saved to Pictures/WallYou!", Toast.LENGTH_SHORT).show()
+                                    try {
+                                        val bmp = filteredBitmap ?: rawBitmap
+                                            ?: WallpaperManagerHelper.fetchBitmap(context, wallpaper.imgSrc)
+                                        if (bmp == null) {
+                                            Toast.makeText(context, "Could not download image", Toast.LENGTH_SHORT).show()
                                         } else {
-                                            Toast.makeText(context, "Failed to save: ${res.exceptionOrNull()?.message}", Toast.LENGTH_SHORT).show()
+                                            val res = WallpaperManagerHelper.saveToGallery(context, bmp, wallpaper.title)
+                                            if (res.isSuccess) {
+                                                Toast.makeText(context, "Saved to Pictures/WallYou!", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Failed to save: ${res.exceptionOrNull()?.message}",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
                                         }
-                                    } else {
-                                        Toast.makeText(context, "Could not download image", Toast.LENGTH_SHORT).show()
+                                    } catch (e: Exception) {
+                                        Toast.makeText(
+                                            context,
+                                            "Download failed: ${e.localizedMessage ?: "Unknown error"}",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } finally {
+                                        isDownloading = false
                                     }
-                                    isDownloading = false
                                 }
                             },
                             modifier = Modifier.height(54.dp),
@@ -937,18 +986,32 @@ private fun WallpaperDetailDialog(
                                     showApplyChoiceDialog = false
                                     scope.launch {
                                         isApplying = true
-                                        val bmp = filteredBitmap ?: rawBitmap ?: WallpaperManagerHelper.fetchBitmap(context, wallpaper.imgSrc)
-                                        if (bmp != null) {
-                                            val res = WallpaperManagerHelper.applyWallpaper(context, bmp, target)
-                                            if (res.isSuccess) {
-                                                Toast.makeText(context, "Applied to ${target.title} successfully!", Toast.LENGTH_SHORT).show()
+                                        try {
+                                            val bmp = filteredBitmap ?: rawBitmap
+                                                ?: WallpaperManagerHelper.fetchBitmap(context, wallpaper.imgSrc)
+                                            if (bmp == null) {
+                                                Toast.makeText(context, "Failed to download wallpaper bitmap", Toast.LENGTH_SHORT).show()
                                             } else {
-                                                Toast.makeText(context, "Error: ${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                                                val res = WallpaperManagerHelper.applyWallpaper(context, bmp, target)
+                                                if (res.isSuccess) {
+                                                    Toast.makeText(context, "Applied to ${target.title} successfully!", Toast.LENGTH_SHORT).show()
+                                                } else {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Error: ${res.exceptionOrNull()?.message}",
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
+                                                }
                                             }
-                                        } else {
-                                            Toast.makeText(context, "Failed to download wallpaper bitmap", Toast.LENGTH_SHORT).show()
+                                        } catch (e: Exception) {
+                                            Toast.makeText(
+                                                context,
+                                                "Apply failed: ${e.localizedMessage ?: "Unknown error"}",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        } finally {
+                                            isApplying = false
                                         }
-                                        isApplying = false
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),

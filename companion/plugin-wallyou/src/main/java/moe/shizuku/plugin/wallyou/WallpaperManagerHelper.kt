@@ -9,7 +9,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
-import coil.ImageLoader
+import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
@@ -34,9 +34,14 @@ object WallpaperManagerHelper {
      */
     suspend fun fetchBitmap(context: Context, url: String): Bitmap? = withContext(Dispatchers.IO) {
         try {
-            val loader = ImageLoader(context)
+            val parsed = Uri.parse(url)
+            if (parsed.scheme !in setOf("https", "http") || parsed.host.isNullOrBlank()) {
+                Log.w(TAG, "Rejected non-HTTP wallpaper URL")
+                return@withContext null
+            }
+            val loader = context.imageLoader
             val request = ImageRequest.Builder(context)
-                .data(url)
+                .data(parsed)
                 .allowHardware(false)
                 .build()
             val result = loader.execute(request)
@@ -96,39 +101,61 @@ object WallpaperManagerHelper {
         bitmap: Bitmap,
         suggestedName: String? = null
     ): Result<Uri?> = withContext(Dispatchers.IO) {
+        var pendingUri: Uri? = null
         runCatching {
+            require(!bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0) {
+                "Wallpaper image is not available"
+            }
             val title = suggestedName?.replace(Regex("[^a-zA-Z0-9_]"), "_")?.take(40)
+                ?.takeIf { it.isNotBlank() }
                 ?: "WallYou_${System.currentTimeMillis()}"
             val fileName = "$title.png"
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val contentValues = ContentValues().apply {
+                val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                     put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/WallYou")
+                    put(
+                        MediaStore.MediaColumns.RELATIVE_PATH,
+                        "${Environment.DIRECTORY_PICTURES}/WallYou"
+                    )
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
+                val uri = context.contentResolver.insert(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    values
+                ) ?: throw IllegalStateException("Failed to create MediaStore entry")
+                pendingUri = uri
 
-                val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-                    ?: throw IllegalStateException("Failed to create MediaStore entry")
+                val compressed = context.contentResolver.openOutputStream(uri)?.use { output ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                } ?: false
+                check(compressed) { "Could not write wallpaper image" }
 
-                context.contentResolver.openOutputStream(uri)?.use { outStream ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, outStream)
+                val publish = ContentValues().apply {
+                    put(MediaStore.Images.Media.IS_PENDING, 0)
                 }
-
-                contentValues.clear()
-                contentValues.put(MediaStore.Images.Media.IS_PENDING, 0)
-                context.contentResolver.update(uri, contentValues, null, null)
+                check(context.contentResolver.update(uri, publish, null, null) > 0) {
+                    "Could not publish saved wallpaper"
+                }
+                pendingUri = null
                 uri
             } else {
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "WallYou")
-                if (!dir.exists()) dir.mkdirs()
+                val dir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                    "WallYou"
+                )
+                check(dir.exists() || dir.mkdirs()) { "Could not create Pictures/WallYou" }
                 val file = File(dir, fileName)
-                FileOutputStream(file).use { outStream ->
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, outStream)
+                FileOutputStream(file).use { output ->
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                        "Could not write wallpaper image"
+                    }
                 }
                 Uri.fromFile(file)
             }
+        }.onFailure {
+            pendingUri?.let { uri -> runCatching { context.contentResolver.delete(uri, null, null) } }
         }
     }
 }
