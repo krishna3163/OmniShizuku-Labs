@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Krishna Kumar
 // SPDX-License-Identifier: GPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Krishna Kumar
+// SPDX-License-Identifier: GPL-3.0-only
 package com.krishna.omnishizuku.modules.systemuituner
 
 /**
