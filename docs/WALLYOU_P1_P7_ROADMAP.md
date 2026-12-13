@@ -123,3 +123,15 @@ These are explicitly **not complete** in this PR. Provider licensing, API capabi
 
 The queue currently handles original remote wallpapers. Pause/resume controls, a dedicated queue UI, notification actions, and exportable download history remain future work; WorkManager does not expose a true pause operation for arbitrary running workers. The existing direct save action remains the way to export the currently edited bitmap.
 
+
+## P10 — Local resolution and orientation filters
+
+- [x] Parse provider resolution metadata in common `width x height` and `width × height` forms.
+- [x] Bound parsed dimensions to prevent unreasonable metadata values.
+- [x] Filter portrait, landscape and square wallpapers locally.
+- [x] Filter by HD, Full HD, QHD and UHD minimum pixel counts.
+- [x] Preserve all wallpapers when no metadata filter is selected, including providers that omit resolution.
+- [x] Show explicit empty-filter state and one-tap reset in Explore.
+- [x] Add unit tests for parsing, bounds, orientation, pixel thresholds and unknown metadata.
+
+These are client-side metadata filters, not provider-side search filters. They cannot discover wallpapers the provider did not return, and unknown resolution metadata is excluded only when the user activates a metadata-dependent filter.
