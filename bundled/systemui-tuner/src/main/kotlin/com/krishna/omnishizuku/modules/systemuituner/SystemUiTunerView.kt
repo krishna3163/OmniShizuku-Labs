@@ -212,6 +212,20 @@ class SystemUiTunerView(
     fun refresh() {
         setStatus("Reading current settings…")
         worker.execute {
+            val access = runCatching { gateway.accessState() }
+                .getOrElse { SystemUiAccessState.Blocked(FailureReason.PLATFORM_ERROR) }
+            if (access !is SystemUiAccessState.Ready) {
+                post {
+                    enabledControls.forEach { it.isEnabled = false }
+                    val message = when (access) {
+                        SystemUiAccessState.Unconfigured -> "Host Shizuku gateway is not configured."
+                        SystemUiAccessState.Ready -> "Shizuku access ready."
+                        is SystemUiAccessState.Blocked -> "Access unavailable: ${access.reason.label()}"
+                    }
+                    setStatus(message)
+                }
+                return@execute
+            }
             val results = SystemUiSetting.values().associateWith { setting ->
                 runCatching { gateway.read(setting) }
                     .getOrElse { SystemUiReadResult.Failure(FailureReason.PLATFORM_ERROR) }
