@@ -1,7 +1,6 @@
 package moe.shizuku.plugin.wallyou
 
 import net.youapps.wallpaper_apis.Wallpaper
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
 
@@ -16,30 +15,39 @@ internal object WallYouFavoritesCodec {
     private const val MAX_ITEMS = 1_000
 
     fun encode(wallpapers: List<Wallpaper>): String {
-        val array = JSONArray()
+        val output = StringBuilder("[")
+        var written = 0
         wallpapers.asSequence()
             .filter { isSafeImageUrl(it.imgSrc) }
             .distinctBy { it.imgSrc }
             .take(MAX_ITEMS)
             .forEach { wallpaper ->
-                array.put(
-                    JSONObject()
-                        .put("imgSrc", wallpaper.imgSrc)
-                        .put("title", wallpaper.title.orEmpty())
-                        .put("url", wallpaper.url.orEmpty())
-                        .put("author", wallpaper.author.orEmpty())
-                        .put("category", wallpaper.category.orEmpty())
-                        .put("resolution", wallpaper.resolution.orEmpty())
-                        .put("thumb", wallpaper.thumb.orEmpty())
-                        .put("description", wallpaper.description.orEmpty())
-                )
+                val entry = JSONObject()
+                    .put("imgSrc", wallpaper.imgSrc)
+                    .put("title", wallpaper.title.orEmpty())
+                    .put("url", wallpaper.url.orEmpty())
+                    .put("author", wallpaper.author.orEmpty())
+                    .put("category", wallpaper.category.orEmpty())
+                    .put("resolution", wallpaper.resolution.orEmpty())
+                    .put("thumb", wallpaper.thumb.orEmpty())
+                    .put("description", wallpaper.description.orEmpty())
+                    .toString()
+                val separatorLength = if (written == 0) 0 else 1
+                // Keep exports within the same bound accepted by decode(), even when
+                // provider metadata contains unexpectedly large strings.
+                if (output.length + separatorLength + entry.length + 1 > MAX_DOCUMENT_CHARS) {
+                    return@forEach
+                }
+                if (written > 0) output.append(',')
+                output.append(entry)
+                written++
             }
-        return array.toString()
+        return output.append(']').toString()
     }
 
     fun decode(json: String): List<Wallpaper> {
         require(json.length <= MAX_DOCUMENT_CHARS) { "Favorites file is too large" }
-        val array = JSONArray(json)
+        val array = org.json.JSONArray(json)
         require(array.length() <= MAX_ITEMS) { "Favorites file contains too many entries" }
 
         val results = LinkedHashMap<String, Wallpaper>()
