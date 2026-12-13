@@ -1,21 +1,29 @@
 # EnforceDoze
 
-**Status:** clean-room policy core and host adapter contract; device integration pending.
+**Status:** clean-room policy engine and host adapter contract; privileged host/device integration remains pending.
 
-This Android library defines a small, typed policy engine for screen-off idle scheduling. It models screen state, music playback and hotspot exceptions, bounded delay configuration, and package allowlist validation.
+EnforceDoze models safe conditions for requesting an idle operation: the feature must be enabled, the screen must be non-interactive, the device must be unplugged and stationary, and configured music/hotspot exceptions must not be active. A bounded delay can be scheduled after those conditions are met.
 
-## Safety boundary
+## Safety and platform boundaries
 
-- No shell strings or arbitrary command execution are exposed.
-- The library does not force Android Doze itself. A host adapter must implement `DozeBackend` using the host's authorized service and Android-version-specific APIs.
-- The host must re-check Shizuku service state and permission for every privileged operation.
-- Android owns Doze transitions and maintenance windows; OEM behavior varies.
-- No Wi-Fi/mobile-data toggles are executed by this initial policy core.
+- This module does not claim to force Android into Doze. Android owns Doze transitions, motion handling and maintenance windows.
+- A host adapter must implement `DozeBackend` using an explicitly authorized service. It must re-check Shizuku authorization on every operation.
+- The controller cancels stale scheduled requests when disabled or when a preservation/defer condition becomes active.
+- Immediate idle requests cancel any pending delayed request first; cancellation failure prevents the immediate request.
+- No arbitrary shell strings, network toggles, Wi-Fi/mobile-data controls or background persistence service are included.
+- OEM power management may differ. Device-specific behavior must be validated separately.
 
-## Build
+## Backend contract
+
+Implementations must provide:
+- `accessState()`: return READY only while the host service is currently authorized.
+- `scheduleIdle(seconds)`: schedule one bounded, cancellable request.
+- `cancelScheduledIdle()`: cancel any pending request and report failure if cancellation cannot be confirmed.
+- `requestIdleMode()`: perform only the documented, authorized host operation.
+- `updatePackageAllowlist(packages)`: validate and apply package exemptions without silently widening privileges.
+
+## Build and tests
 
 `gradle :labs:enforcedoze:testDebugUnitTest :labs:enforcedoze:assembleDebug`
 
-## Validation
-
-Unit tests cover disabled state, screen-interactive deferral, music/hotspot exceptions, bounded delay, allowlist validation and fail-closed access. Physical device behavior is not yet validated.
+Unit tests cover charging/motion deferral, screen state, media/hotspot preservation, input validation, stale schedule cancellation, operation ordering, backend failures and exceptions. Physical-device/OEM validation is not claimed.
