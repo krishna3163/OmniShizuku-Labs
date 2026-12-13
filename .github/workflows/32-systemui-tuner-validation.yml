@@ -1,0 +1,26 @@
+name: SystemUI Tuner implementation checks
+
+on:
+  pull_request:
+    paths:
+      - "bundled/systemui-tuner/**"
+      - "scripts/validate_systemui_tuner.py"
+      - ".github/workflows/32-systemui-tuner-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "bundled/systemui-tuner/**"
+      - "scripts/validate_systemui_tuner.py"
+      - ".github/workflows/32-systemui-tuner-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-guardrails:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate independent implementation, licence headers and security boundaries
+        run: python3 scripts/validate_systemui_tuner.py
