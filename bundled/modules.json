@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "distribution": "bundled-gradle-library",
+  "modules": [
+    {
+      "id": "systemui-tuner",
+      "name": "SystemUI Tuner",
+      "gradlePath": ":labs:systemui-tuner",
+      "status": "legacy-source-needs-library-port"
+    },
+    {
+      "id": "shizucallrecorder",
+      "name": "ShizuCallRecorder",
+      "gradlePath": ":labs:shizucallrecorder",
+      "status": "source-and-licence-audit-required"
+    },
+    {
+      "id": "universal-debloater",
+      "name": "Universal Debloater",
+      "gradlePath": ":labs:universal-debloater",
+      "status": "application-to-library-refactor-required"
+    },
+    {
+      "id": "dolphy-hardware-lab",
+      "name": "Dolphy Hardware Lab",
+      "gradlePath": ":labs:dolphy-hardware-lab",
+      "status": "library-exists-manifest-and-permission-audit-required"
+    },
+    {
+      "id": "enforcedoze",
+      "name": "EnforceDoze",
+      "gradlePath": ":labs:enforcedoze",
+      "status": "application-to-library-refactor-required"
+    },
+    {
+      "id": "shizutools-suite",
+      "name": "ShizuTools Suite",
+      "gradlePath": ":labs:shizutools-suite",
+      "status": "application-to-library-refactor-required"
+    }
+  ]
+}
