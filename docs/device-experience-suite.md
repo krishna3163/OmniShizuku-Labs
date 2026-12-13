@@ -19,7 +19,7 @@ The Device Experience Suite is a first-party Android library with typed feature 
 | Per-app volume | Sets volume on a host-owned AudioTrack | Does not change another package's volume or global system stream volume |
 | Audio DSP / JamesDSP-style processing | Software peaking equalizer and preamp over host-owned interleaved float PCM, plus Android playback Equalizer adapter | No system-wide audio capture/interception; caller must integrate processor in its own playback pipeline |
 | Media controls | Discovers active MediaSession packages and sends PLAY, PAUSE, NEXT and PREVIOUS | Requires host NotificationListenerService access; does not skip ads or bypass DRM, subscriptions or access controls |
-| Modes and routines | Validates, persists and lists bounded typed routines; dispatches matching trigger events through a typed ActionExecutor | Host must supply real OS trigger observations and execute allow-listed actions; no arbitrary scripts or background polling |
+| Modes and routines | Persists bounded typed routines, validates HH:mm-HH:mm time windows (including overnight ranges), dispatches matching time windows and exposes next-boundary calculation; AndroidRoutineEventMonitor observes Wi-Fi, Bluetooth, charging and headphone connection events | Host owns monitor lifecycle, schedules the returned next time boundary and executes allow-listed typed actions; no arbitrary scripts or background polling |
 | Split-screen | Requests adjacent-task launch for two installed launchable packages | Android/OEM decides final layout; pane ratio cannot be forced and launch may be denied |
 
 ## Host integration contract
@@ -30,7 +30,7 @@ The host application remains responsible for:
 - Guiding users to Notification Policy Access before applying DND quieting.
 - Requesting RECORD_AUDIO before creating its own AudioRecord session.
 - Supplying AudioTrack/AudioRecord objects and PCM buffers owned by the host process.
-- Calling routine dispatch from observed OS events and mapping typed routine actions to explicitly approved host features.
+- Owning AndroidRoutineEventMonitor lifecycle, calling routine dispatch from observed OS events, scheduling time-window boundaries, and mapping typed routine actions to explicitly approved host features.
 - Capability checks, error display, lifecycle cleanup and API/OEM compatibility testing.
 
 Shizuku is not required for the app-local adapters in this module. If a future privileged implementation is added, it must be a separately reviewed typed adapter with live authorization checks. This library does not execute shell text, Python plugins, downloaded code, arbitrary intents or remote executable payloads.
