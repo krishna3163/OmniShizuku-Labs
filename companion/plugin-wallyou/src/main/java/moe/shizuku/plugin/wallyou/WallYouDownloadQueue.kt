@@ -11,6 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import java.net.URI
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
@@ -26,8 +27,15 @@ internal object WallYouDownloadQueue {
 
     fun isValidRequest(url: String, title: String?): Boolean =
         url.length <= 4_096 &&
-            WallpaperManagerHelper.isSafeRemoteImageUrl(url) &&
+            isSafeDownloadUrl(url) &&
             (title == null || title.length <= 200)
+
+    private fun isSafeDownloadUrl(url: String): Boolean = runCatching {
+        val uri = URI(url)
+        uri.scheme in setOf("https", "http") &&
+            !uri.host.isNullOrBlank() &&
+            uri.rawUserInfo == null
+    }.getOrDefault(false)
 
     fun enqueue(context: Context, url: String, title: String?): Boolean {
         if (!isValidRequest(url, title)) return false
@@ -54,7 +62,7 @@ internal object WallYouDownloadQueue {
     }
 
     fun cancel(context: Context, url: String) {
-        if (WallpaperManagerHelper.isSafeRemoteImageUrl(url)) {
+        if (isSafeDownloadUrl(url)) {
             WorkManager.getInstance(context.applicationContext)
                 .cancelUniqueWork(workName(url))
         }
