@@ -39,8 +39,6 @@ import coil.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.youapps.wallpaper_apis.RetrofitHelper
-import okhttp3.Request
 
 private data class IntervalPreset(val label: String, val minutes: Long)
 
