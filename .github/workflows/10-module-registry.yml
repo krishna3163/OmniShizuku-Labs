@@ -1,0 +1,20 @@
+name: Bundled module registry
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json,re
+          d=json.load(open('bundled/modules.json'))
+          assert d['schemaVersion']==1 and d['distribution']=='bundled-gradle-library'
+          m=d['modules']; ids=[x['id'] for x in m]
+          assert len(ids)==len(set(ids))
+          for x in m:
+              assert re.fullmatch(r'[a-z0-9-]+',x['id'])
+              assert x['gradlePath'].startswith(':labs:')
+          print('Validated module records:',len(m))
+          PY
