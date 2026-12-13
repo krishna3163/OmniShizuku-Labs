@@ -434,7 +434,7 @@ fun WallYouSettingsScreen(onBack: () -> Unit) {
                 ) {
                     Text("Full WallYou Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Back up favorites, collections, rotation settings and provider selections. Android folder access grants are not portable and must be selected again after restore.",
+                        "Back up favorites, collections, saved filter presets, rotation settings and provider selections. Android folder access grants are not portable and must be selected again after restore.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
