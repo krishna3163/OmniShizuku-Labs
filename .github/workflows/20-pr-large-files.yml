@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
       - run: |
-          git diff --name-only origin/main...HEAD | while read f; do
+          git diff --name-only origin/main...HEAD | while read -r f; do
             [ -f "$f" ] || continue
             size=$(wc -c < "$f")
             if [ "$size" -gt 5242880 ]; then echo "Review large file: $f ($size bytes)"; exit 1; fi
