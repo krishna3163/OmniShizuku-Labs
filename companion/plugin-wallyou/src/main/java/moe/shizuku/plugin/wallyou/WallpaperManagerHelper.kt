@@ -29,13 +29,20 @@ enum class WallpaperTargetMode(val title: String) {
 object WallpaperManagerHelper {
     private const val TAG = "WallYou:Helper"
 
+    fun isSafeRemoteImageUrl(value: String): Boolean = runCatching {
+        val uri = Uri.parse(value)
+        uri.scheme in setOf("https", "http") &&
+            !uri.host.isNullOrBlank() &&
+            uri.userInfo == null
+    }.getOrDefault(false)
+
     /**
      * Downloads an image from the network and decodes it as an uncompressed Software Bitmap.
      */
     suspend fun fetchBitmap(context: Context, url: String): Bitmap? = withContext(Dispatchers.IO) {
         try {
             val parsed = Uri.parse(url)
-            if (parsed.scheme !in setOf("https", "http") || parsed.host.isNullOrBlank()) {
+            if (!isSafeRemoteImageUrl(url)) {
                 Log.w(TAG, "Rejected non-HTTP wallpaper URL")
                 return@withContext null
             }

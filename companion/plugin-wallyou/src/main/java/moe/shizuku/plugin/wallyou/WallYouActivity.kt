@@ -20,18 +20,20 @@ class WallYouActivity : ComponentActivity() {
 
         setContent {
             var showSettings by remember { mutableStateOf(openSettingsInitially) }
+            var showCollections by remember { mutableStateOf(false) }
 
-            BackHandler(enabled = showSettings) {
-                showSettings = false
+            BackHandler(enabled = showSettings || showCollections) {
+                if (showSettings) showSettings = false else showCollections = false
             }
 
             OmniPluginTheme {
-                if (showSettings) {
-                    WallYouSettingsScreen(onBack = { showSettings = false })
-                } else {
-                    WallYouScreen(
+                when {
+                    showSettings -> WallYouSettingsScreen(onBack = { showSettings = false })
+                    showCollections -> WallYouCollectionsScreen(onBack = { showCollections = false })
+                    else -> WallYouScreen(
                         onBack = { finish() },
-                        onOpenSettings = { showSettings = true }
+                        onOpenSettings = { showSettings = true },
+                        onOpenCollections = { showCollections = true }
                     )
                 }
             }
