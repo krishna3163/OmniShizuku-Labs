@@ -125,8 +125,12 @@ class MicrophoneEffectsHandle private constructor(
                         created.forEach { it.release() }
                         return AudioEffectSetupResult.Unsupported("Automatic gain control is unavailable on this device.")
                     }
-                    created += AutomaticGainControl.create(audioRecord.audioSessionId)
-                        ?: return AudioEffectSetupResult.Unsupported("Automatic gain control could not be attached.")
+                    val gain = AutomaticGainControl.create(audioRecord.audioSessionId)
+                    if (gain == null) {
+                        created.forEach { it.release() }
+                        return AudioEffectSetupResult.Unsupported("Automatic gain control could not be attached.")
+                    }
+                    created += gain
                 }
                 created.forEach { it.enabled = true }
                 AudioEffectSetupResult.Ready(MicrophoneEffectsHandle(created))
