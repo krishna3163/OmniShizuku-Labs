@@ -1,0 +1,13 @@
+name: Workflow inventory
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          count=$(find .github/workflows -maxdepth 1 -type f -name '*.yml' | wc -l)
+          echo "Workflow files: $count"
+          test "$count" -ge 20
+          find .github/workflows -maxdepth 1 -type f -name '*.yml' -printf '%f\n' | sort
