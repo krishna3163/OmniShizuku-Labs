@@ -29,7 +29,7 @@ class UniversalDebloaterView(
     }
     private val search = EditText(context).apply {
         hint = "Search app or package"
-        singleLine = true
+        isSingleLine = true
     }
     private val summary = TextView(context)
     private val results = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
