@@ -42,7 +42,7 @@
       "id": "device-experience-suite",
       "name": "Device Experience Suite",
       "gradlePath": ":labs:device-experience-suite",
-      "status": "clean-room-policy-core-with-host-owned-android-audio-effects-and-media-session-adapters-added-remaining-system-oem-host-ui-and-device-validation-pending"
+      "status": "app-scoped-android-runtime-adapters-added-night-mode-scheduling-dnd-audio-routing-volume-software-eq-mic-effects-media-controls-routines-split-screen-host-ui-os-event-wiring-and-device-validation-pending"
     }
   ]
 }
