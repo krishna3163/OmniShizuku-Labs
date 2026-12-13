@@ -37,7 +37,7 @@ class SoftwareEqualizerProcessor(
         require(channelCount in 1..8) { "Channel count must be between 1 and 8." }
         filters = profile.bandsDb.mapIndexed { index, gain ->
             val fraction = if (profile.bandsDb.size == 1) 0.5 else index.toDouble() / (profile.bandsDb.lastIndex)
-            val frequency = 60.0 * (16_000.0 / 60.0).pow(fraction)
+            val maxFrequency = minOf(16_000.0, sampleRateHz * 0.45)\n            val frequency = 60.0 * (maxFrequency / 60.0).pow(fraction)
             peakingFilter(frequency, gain.toDouble(), sampleRateHz.toDouble(), channelCount)
         }
     }
