@@ -26,7 +26,7 @@ class WallYouBackupManagerTest {
 
     @After
     fun tearDown() {
-        listOf("wallyou_favorites", "wallyou_collections", "wallyou_changer_prefs").forEach {
+        listOf("wallyou_favorites", "wallyou_collections", "wallyou_changer_prefs", "wallyou_filter_presets").forEach {
             context.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit()
         }
         WallYouAutoChanger.cancel(context)
