@@ -38,7 +38,7 @@ object DeviceExperienceCatalog {
         FeatureDescriptor("per-app-audio-route", "Per-app Audio Routing", ExperienceArea.AUDIO, AccessRequirement.SHIZUKU, true),
         FeatureDescriptor("per-app-volume", "Per-app Volume", ExperienceArea.AUDIO, AccessRequirement.SHIZUKU, true),
         FeatureDescriptor("microphone-effects", "Microphone Effects", ExperienceArea.AUDIO, AccessRequirement.RUNTIME_PERMISSION, true),
-        FeatureDescriptor("audio-processing", "Audio Processing Profiles", ExperienceArea.AUDIO, AccessRequirement.MEDIA_PROJECTION, true),
+        FeatureDescriptor("audio-processing", "Audio Processing Profiles", ExperienceArea.AUDIO, AccessRequirement.NONE, true),
         FeatureDescriptor("device-modes", "Modes and Routines", ExperienceArea.AUTOMATION, AccessRequirement.NONE, true),
         FeatureDescriptor("split-screen-layout", "Freeform Split Layout", ExperienceArea.MULTITASKING, AccessRequirement.SHIZUKU, true),
         FeatureDescriptor("media-notification-controls", "Media Notification Controls", ExperienceArea.MEDIA, AccessRequirement.RUNTIME_PERMISSION, true)
@@ -158,6 +158,14 @@ object RoutinePolicy {
         routine.actions.size > 12 -> "A routine cannot contain more than 12 actions."
         routine.actions.any { it.value.length > 128 || it.value.contains('\n') } ->
             "Routine action values must be short single-line values."
+        routine.actions.any { action ->
+            when (action.type) {
+                RoutineActionType.SET_AUDIO_PROFILE -> !Regex("^[a-z0-9][a-z0-9._-]{0,63}$").matches(action.value)
+                RoutineActionType.SET_DARK_MODE -> action.value !in setOf("ON", "OFF", "AUTO")
+                RoutineActionType.SET_BRIGHTNESS -> action.value.toIntOrNull() !in 0..100
+                RoutineActionType.SET_RINGER_MODE -> action.value !in setOf("NORMAL", "VIBRATE", "SILENT")
+            }
+        } -> "Routine action value is not valid for its action type."
         else -> null
     }
 }

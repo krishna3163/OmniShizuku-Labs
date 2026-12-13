@@ -180,6 +180,23 @@
       "reviewed_by": "",
       "reviewed_on": "",
       "notes": "Feature-level inspiration only. Maintainer must attest authorship; review all dependencies and future assets/data before redistribution."
+    },
+    {
+      "id": "device-experience-suite-library",
+      "paths": [
+        "bundled/device-experience-suite"
+      ],
+      "origin": "First-party clean-room implementation in OmniShizuku-Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
+      "upstream_revision": "NO_UPSTREAM_SOURCE_IMPORTED",
+      "copyright_holder": "Krishna Kumar (maintainer attestation pending)",
+      "license": "GPL-3.0-only",
+      "license_text": "LICENSE",
+      "redistribution_status": "review_required",
+      "evidence": "Original typed device-experience feature contracts and policy tests added in PR #22. Public projects were used only as feature-level references; no upstream source, assets, scripts, binaries, or documentation were intentionally vendored.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Host adapters, dependency review, maintainer authorship attestation and device validation remain pending. This entry does not clear the module for release."
     }
   ]
 }

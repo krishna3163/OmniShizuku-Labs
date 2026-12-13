@@ -59,4 +59,66 @@ class DeviceExperiencePolicyTest {
         )
         assertTrue(DeviceExperienceActionPolicy.requiresConfirmation(action))
     }
+
+    @Test fun routineActionsAreValidatedAgainstTheirDeclaredType() {
+        assertNotNull(RoutinePolicy.validate(DeviceRoutine(
+            "brightness", RoutineTrigger.TIME_WINDOW,
+            listOf(RoutineAction(RoutineActionType.SET_BRIGHTNESS, "180")), true
+        )))
+        assertNotNull(RoutinePolicy.validate(DeviceRoutine(
+            "dark-mode", RoutineTrigger.TIME_WINDOW,
+            listOf(RoutineAction(RoutineActionType.SET_DARK_MODE, "run-shell")), true
+        )))
+        assertNull(RoutinePolicy.validate(DeviceRoutine(
+            "safe", RoutineTrigger.TIME_WINDOW,
+            listOf(RoutineAction(RoutineActionType.SET_BRIGHTNESS, "75")), true
+        )))
+    }
+
+    @Test fun controllerRejectsUnavailableAccessWithoutExecuting() {
+        var executed = false
+        val host = object : DeviceExperienceHost {
+            override fun accessState(requirement: AccessRequirement) = HostAccessState.SHIZUKU_UNAVAILABLE
+            override fun execute(action: DeviceExperienceAction): ExperienceResult {
+                executed = true
+                return ExperienceResult.Success
+            }
+        }
+        val result = DeviceExperienceController(host).execute(
+            DeviceExperienceAction.SetAppVolume(AppVolume("com.example.player", 50))
+        )
+        assertTrue(result is ExperienceResult.Rejected)
+        assertFalse(executed)
+    }
+
+    @Test fun controllerRequiresConfirmationBeforeQuietConnectivityAction() {
+        var executed = false
+        val host = object : DeviceExperienceHost {
+            override fun accessState(requirement: AccessRequirement) = HostAccessState.READY
+            override fun execute(action: DeviceExperienceAction): ExperienceResult {
+                executed = true
+                return ExperienceResult.Success
+            }
+        }
+        val action = DeviceExperienceAction.SetConnectivityProfile(
+            ConnectivityProfile(AvailabilityMode.QUIET_PROFILE, true, true)
+        )
+        val result = DeviceExperienceController(host).execute(action)
+        assertTrue(result is ExperienceResult.Rejected)
+        assertFalse(executed)
+        assertEquals(ExperienceResult.Success, DeviceExperienceController(host).execute(action, true))
+        assertTrue(executed)
+    }
+
+    @Test fun controllerConvertsHostExceptionsIntoRejectedResults() {
+        val host = object : DeviceExperienceHost {
+            override fun accessState(requirement: AccessRequirement) = HostAccessState.READY
+            override fun execute(action: DeviceExperienceAction): ExperienceResult =
+                throw IllegalStateException("adapter unavailable")
+        }
+        val result = DeviceExperienceController(host).execute(
+            DeviceExperienceAction.SetAppVolume(AppVolume("com.example.player", 50))
+        )
+        assertEquals(ExperienceResult.Rejected("adapter unavailable"), result)
+    }
 }
