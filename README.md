@@ -58,7 +58,7 @@ python3 -m compileall -q scripts
 python3 scripts/validate_labs_store.py
 python3 -m json.tool store.json >/dev/null
 python3 -m json.tool bundled/modules.json >/dev/null
-gradle :systemui-tuner:testDebugUnitTest :systemui-tuner:assembleDebug
+gradle :labs:systemui-tuner:testDebugUnitTest :labs:systemui-tuner:assembleDebug :labs:universal-debloater:testDebugUnitTest :labs:universal-debloater:assembleDebug
 ```
 
 The root Gradle project intentionally includes only `bundled/systemui-tuner`; it does not package an application.
