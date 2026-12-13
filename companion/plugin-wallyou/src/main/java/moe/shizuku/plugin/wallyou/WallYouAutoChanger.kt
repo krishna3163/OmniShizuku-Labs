@@ -216,7 +216,8 @@ object WallYouChangerPrefs {
     }
 
     fun recordHistory(context: Context, source: String, url: String) {
-        if (!WallpaperManagerHelper.isSafeRemoteImageUrl(url)) return
+        val scheme = Uri.parse(url).scheme
+        if (scheme !in setOf("content", "file") && !WallpaperManagerHelper.isSafeRemoteImageUrl(url)) return
         val current = getHistory(context).filterNot { it.url == url }
         val updated = (listOf(WallpaperHistoryEntry(source.take(80), url, System.currentTimeMillis())) + current).take(50)
         val arr = JSONArray()
