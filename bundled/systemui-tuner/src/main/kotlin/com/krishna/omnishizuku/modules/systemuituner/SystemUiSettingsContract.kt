@@ -22,10 +22,7 @@ enum class SettingsTable { SECURE, GLOBAL }
 sealed interface SystemUiSettingValue {
     data class Toggle(val enabled: Boolean) : SystemUiSettingValue
     data class AnimationScale(val multiplier: Multiplier) : SystemUiSettingValue
-    /**
-     * Unknown existing slots are retained verbatim (after token validation) so
-     * changing one known icon never silently deletes OEM-specific blacklist entries.
-     */
+    /** Unknown existing OEM slots are retained when a known icon is changed. */
     data class HiddenIcons(
         val slots: Set<StatusBarSlot>,
         val preservedUnknownSlots: Set<String> = emptySet()
@@ -63,11 +60,13 @@ enum class FailureReason {
 }
 
 /**
- * Host implementation contract. Implementations must use the central Shizuku
- * authorization layer, verify user consent and compatibility, and avoid shell
- * interpolation. All methods are synchronous; call them off the UI thread.
+ * Host integration boundary. The host must implement this using its central
+ * Shizuku service and must enforce authorization, consent and OEM compatibility.
+ * Methods are synchronous and must be invoked off the main thread.
  */
 interface SystemUiSettingsGateway {
+    /** Unknown by default: host must explicitly confirm Shizuku authorization. */
+    fun accessState(): SystemUiAccessState = SystemUiAccessState.Unconfigured
     fun read(setting: SystemUiSetting): SystemUiReadResult
     fun write(setting: SystemUiSetting, value: SystemUiSettingValue): SystemUiOperationResult
 }
