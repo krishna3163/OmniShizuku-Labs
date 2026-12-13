@@ -58,8 +58,9 @@ class AndroidRoutineEventMonitor(
     }
 
     @Synchronized
-    fun start(): Result<Unit> = runCatching {
+    fun start(): Result<Unit> {
         if (started) return Result.success(Unit)
+        return runCatching {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_HEADSET_PLUG)
@@ -86,6 +87,11 @@ class AndroidRoutineEventMonitor(
             onTrigger(RoutineTrigger.HEADPHONES_CONNECTED)
         }
         started = true
+        }.onFailure {
+            runCatching { appContext.unregisterReceiver(receiver) }
+            runCatching { connectivity.unregisterNetworkCallback(networkCallback) }
+            runCatching { audio.unregisterAudioDeviceCallback(audioCallback) }
+        }
     }
 
     @Synchronized
