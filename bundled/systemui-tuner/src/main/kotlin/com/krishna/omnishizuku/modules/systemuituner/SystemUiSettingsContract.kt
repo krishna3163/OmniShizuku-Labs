@@ -65,6 +65,8 @@ enum class FailureReason {
  * Methods are synchronous and must be invoked off the main thread.
  */
 interface SystemUiSettingsGateway {
+    /** Unknown by default: host must explicitly confirm Shizuku authorization. */
+    fun accessState(): SystemUiAccessState = SystemUiAccessState.Unconfigured
     fun read(setting: SystemUiSetting): SystemUiReadResult
     fun write(setting: SystemUiSetting, value: SystemUiSettingValue): SystemUiOperationResult
 }
