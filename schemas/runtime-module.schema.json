@@ -3,119 +3,26 @@
   "title": "OmniShizuku Runtime Module Manifest",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "schemaVersion",
-    "id",
-    "name",
-    "version",
-    "description",
-    "author",
-    "license",
-    "minHostVersion",
-    "minAndroidApi",
-    "maxAndroidApi",
-    "source",
-    "capabilities"
-  ],
+  "required": ["schemaVersion", "id", "name", "version", "description", "author", "license", "minHostVersion", "minAndroidApi", "maxAndroidApi", "source", "capabilities"],
   "properties": {
-    "schemaVersion": {
-      "const": 1
-    },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(\\\\.[a-z0-9]+){1,5}$",
-      "maxLength": 128
-    },
-    "name": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 80
-    },
-    "version": {
-      "type": "string",
-      "pattern": "^(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)\\\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\\\+[0-9A-Za-z.-]+)?$"
-    },
-    "description": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 500
-    },
-    "author": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 100
-    },
-    "license": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 80
-    },
-    "minHostVersion": {
-      "type": "string",
-      "pattern": "^[0-9]+\\\\.[0-9]+\\\\.[0-9]+$"
-    },
-    "minAndroidApi": {
-      "type": "integer",
-      "minimum": 26
-    },
-    "maxAndroidApi": {
-      "type": "integer",
-      "minimum": 26
-    },
-    "source": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "repository",
-        "commit"
-      ],
-      "properties": {
-        "repository": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
-        },
-        "commit": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{40}$"
-        }
-      }
-    },
-    "capabilities": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "enum": [
-          "settings.read",
-          "settings.write",
-          "package.read",
-          "package.disable",
-          "device.info"
-        ]
-      }
-    },
-    "settings": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "namespace",
-          "key"
-        ],
-        "properties": {
-          "namespace": {
-            "enum": [
-              "system",
-              "secure",
-              "global"
-            ]
-          },
-          "key": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_.-]{1,100}$"
-          }
-        }
-      }
-    }
+    "schemaVersion": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*([.][a-z0-9]+){1,5}$", "maxLength": 128},
+    "name": {"type": "string", "minLength": 1, "maxLength": 80},
+    "version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?([+][0-9A-Za-z.-]+)?$"},
+    "description": {"type": "string", "minLength": 1, "maxLength": 500},
+    "author": {"type": "string", "minLength": 1, "maxLength": 100},
+    "license": {"type": "string", "minLength": 1, "maxLength": 80},
+    "minHostVersion": {"type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$"},
+    "minAndroidApi": {"type": "integer", "minimum": 26},
+    "maxAndroidApi": {"type": "integer", "minimum": 26},
+    "source": {"type": "object", "additionalProperties": false, "required": ["repository", "commit"], "properties": {
+      "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+      "commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"}
+    }},
+    "capabilities": {"type": "array", "uniqueItems": true, "items": {"enum": ["settings.read", "settings.write", "package.read", "package.disable", "device.info"]}},
+    "settings": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["namespace", "key"], "properties": {
+      "namespace": {"enum": ["system", "secure", "global"]},
+      "key": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,100}$"}
+    }}}
   }
-}\n
+}

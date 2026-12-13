@@ -5,10 +5,11 @@ spec=importlib.util.spec_from_file_location("validator",ROOT/"scripts/validate_r
 validator=importlib.util.module_from_spec(spec); spec.loader.exec_module(validator)
 class ValidatorTests(unittest.TestCase):
     def test_sample_valid(self): validator.validate(ROOT/"runtime-modules/systemui-tuner")
-    def test_rejects_shell_payload(self):
-        with tempfile.TemporaryDirectory() as t:
-            p=Path(t); (p/"module.json").write_text((ROOT/"runtime-modules/systemui-tuner/module.json").read_text()); (p/"run.sh").write_text("echo bad")
-            with self.assertRaisesRegex(ValueError,"executable payload"): validator.validate(p)
+    def test_rejects_executable_payload(self):
+        for name in ("run.sh","payload.js","library.so"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as t:
+                p=Path(t); (p/"module.json").write_text((ROOT/"runtime-modules/systemui-tuner/module.json").read_text()); (p/name).write_text("not inert")
+                with self.assertRaisesRegex(ValueError,"unsupported file"): validator.validate(p)
     def test_rejects_symlink(self):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t); (p/"module.json").write_text((ROOT/"runtime-modules/systemui-tuner/module.json").read_text())
