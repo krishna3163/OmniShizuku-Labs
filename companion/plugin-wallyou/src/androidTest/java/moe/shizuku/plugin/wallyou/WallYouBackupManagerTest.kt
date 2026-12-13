@@ -19,7 +19,7 @@ class WallYouBackupManagerTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        listOf("wallyou_favorites", "wallyou_collections", "wallyou_changer_prefs").forEach {
+        listOf("wallyou_favorites", "wallyou_collections", "wallyou_changer_prefs", "wallyou_filter_presets").forEach {
             context.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit()
         }
     }
@@ -45,11 +45,13 @@ class WallYouBackupManagerTest {
         WallYouChangerPrefs.setIntervalMinutes(context, 720L)
         WallYouChangerPrefs.setShuffle(context, false)
         WallYouChangerPrefs.setEnabledOnlineSources(context, setOf("NASA", "Bing"))
+        WallYouFilterPresetManager.save(context, "Cinematic", 8f, true, 0.8f)
 
         val backup = WallYouBackupManager.export(context)
         WallYouFavoritesManager.importFavoritesJson(context, "[]")
         WallYouCollectionsManager.delete(context, collection.id)
         WallYouChangerPrefs.setIntervalMinutes(context, 60L)
+        context.getSharedPreferences("wallyou_filter_presets", Context.MODE_PRIVATE).edit().clear().commit()
 
         assertTrue(WallYouBackupManager.import(context, backup))
         assertEquals(favorite.imgSrc, WallYouFavoritesManager.getFavorites(context).single().imgSrc)
@@ -57,6 +59,7 @@ class WallYouBackupManagerTest {
         assertEquals(720L, WallYouChangerPrefs.getIntervalMinutes(context))
         assertFalse(WallYouChangerPrefs.isShuffle(context))
         assertEquals(setOf("NASA", "Bing"), WallYouChangerPrefs.getEnabledOnlineSources(context))
+        assertEquals("Cinematic", WallYouFilterPresetManager.getPresets(context).single().name)
     }
 
     @Test
