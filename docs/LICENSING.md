@@ -22,6 +22,16 @@ The Universal Debloater files in `bundled/universal-debloater/` were newly autho
 
 Its Gradle file applies the Android Library and Kotlin Android plugins but does not pin their versions or declare their resolved versions. Those plugin versions are supplied by the eventual host Gradle build and must be recorded/scanned as part of the host release dependency inventory. This module-level audit does not certify the host's complete dependency graph.
 
+## SystemUI Tuner audit
+
+The legacy `modules/systemui-tuner/` metadata identifies its author as `OmniShizuku`, and `store.json` declares GPL-3.0 for the corresponding entry. The module now carries its own complete GPL-3.0 license text, SPDX headers and a third-party notice. Its generated ZIP is rebuilt from that directory by `scripts/validate_labs_store.py`; the existing `daily-labs-sync.yml` workflow runs that script on pushes to `main`, so the next successful main-branch sync will regenerate the archive with the license and notice included.
+
+The native `bundled/systemui-tuner/` port also carries GPL-3.0-only SPDX headers and a third-party notice. No third-party source, media assets or runtime library dependencies are declared in either implementation. The legacy WebUI and shell adapter are project-attributed source; they should still receive human review before any new redistribution because they expose privileged shell operations.
+
+## Catalog references that are not vendored source
+
+The current `store.json` references external projects such as `kitsumed/ShizuCallRecorder`, and records license identifiers for catalog entries. These are references, not proof that every upstream version or asset is cleared for redistribution. No ShizuCallRecorder source or binary is vendored in this Labs tree. Before importing it, verify the exact upstream tag/commit, complete license text, any additional terms, notices, assets and dependencies; do not infer permission from the catalog field alone.
+
 ## Release checklist
 
 Before publishing a source archive, APK, AAB, ZIP, or other distribution:
