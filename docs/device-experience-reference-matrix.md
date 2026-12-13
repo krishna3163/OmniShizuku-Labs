@@ -1,6 +1,6 @@
 # Device Experience Reference Matrix
 
-SPDX-FileCopyrightText: 2026 Krishna Kumar  
+SPDX-FileCopyrightText: 2026 Krishna Kumar
 SPDX-License-Identifier: GPL-3.0-only
 
 This matrix records the feature categories requested for clean-room development. It is not a statement that upstream code is reused or that every feature is already operational.
