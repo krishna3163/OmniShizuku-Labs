@@ -36,7 +36,7 @@ internal object WallYouSearchHistory {
         val updated = (listOf(normalized) + get(context).filterNot {
             it.equals(normalized, ignoreCase = true)
         }).take(MAX_ITEMS)
-        val encoded = JSONArray().apply { updated.forEach(::put) }.toString()
+        val encoded = JSONArray().apply { updated.forEach { put(it) } }.toString()
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY, encoded).apply()
         return updated
