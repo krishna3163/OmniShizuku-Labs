@@ -1,0 +1,18 @@
+name: Legacy ZIP integrity
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          for p in Path('zips').glob('*.zip'):
+              with zipfile.ZipFile(p) as z:
+                  bad=z.testzip()
+                  if bad: raise SystemExit(f'{p}: corrupt {bad}')
+                  print('valid ZIP:',p)
+          PY
