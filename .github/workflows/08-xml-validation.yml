@@ -1,0 +1,15 @@
+name: Android XML validation
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  xml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          for p in Path('.').rglob('AndroidManifest.xml'):
+              ET.parse(p); print('valid XML:',p)
+          PY
