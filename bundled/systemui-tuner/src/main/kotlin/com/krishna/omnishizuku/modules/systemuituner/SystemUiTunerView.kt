@@ -241,16 +241,16 @@ class SystemUiTunerView(
                             SystemUiSetting.BATTERY_PERCENT ->
                                 setToggle("Show battery percentage", result.value == "1")
                             SystemUiSetting.ICON_BLACKLIST -> {
-                                iconBlacklistReadable = true
+                                val decoded = SystemUiSettingsCodec.decode(setting, result.value)
+                                    as? SystemUiSettingValue.HiddenIcons
+                                iconBlacklistReadable = decoded != null
                                 hiddenSlots.clear()
                                 unknownSlots.clear()
-                                result.value.orEmpty().split(',').map(String::trim)
-                                    .filter(String::isNotEmpty).forEach { token ->
-                                        val known = StatusBarSlot.values().firstOrNull { it.settingValue == token }
-                                        if (known != null) hiddenSlots += known
-                                        else if (token.matches(Regex("[A-Za-z0-9_]+"))) unknownSlots += token
-                                    }
-                                updateIconChecks()
+                                if (decoded != null) {
+                                    hiddenSlots += decoded.slots
+                                    unknownSlots += decoded.preservedUnknownSlots
+                                    updateIconChecks()
+                                }
                             }
                             else -> Unit
                         }
