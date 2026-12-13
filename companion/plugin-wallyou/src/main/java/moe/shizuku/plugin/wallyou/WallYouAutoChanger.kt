@@ -74,7 +74,6 @@ object WallYouChangerPrefs {
     private const val KEY_ONLINE_SOURCES = "enabled_online_sources"
     private const val KEY_HISTORY = "wallpaper_history"
     private const val KEY_CACHE_LIMIT_MB = "cache_limit_mb"
-    private const val KEY_FAVORITES = "wallyou_favorites_json"
 
     fun getCacheLimitMb(context: Context): Int =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -85,16 +84,13 @@ object WallYouChangerPrefs {
             .edit().putInt(KEY_CACHE_LIMIT_MB, mb).apply()
     }
 
+    // Favorites are owned by WallYouFavoritesManager; keep settings import/export on
+    // that same store so exported files actually contain the collection shown in Explore.
     fun exportFavoritesJson(context: Context): String =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_FAVORITES, "[]") ?: "[]"
+        WallYouFavoritesManager.exportFavoritesJson(context)
 
-    fun importFavoritesJson(context: Context, json: String): Boolean = runCatching {
-        org.json.JSONArray(json)
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putString(KEY_FAVORITES, json).apply()
-        true
-    }.getOrDefault(false)
+    fun importFavoritesJson(context: Context, json: String): Boolean =
+        WallYouFavoritesManager.importFavoritesJson(context, json)
 
     val ALL_ONLINE_SOURCES = listOf(
         "Wallhaven", "Unsplash", "Pixabay", "Bing",

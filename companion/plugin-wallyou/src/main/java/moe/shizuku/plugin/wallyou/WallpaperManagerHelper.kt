@@ -168,67 +168,38 @@ object WallYouFavoritesManager {
     private const val KEY_FAVORITES = "fav_wallpapers_json"
 
     fun getFavorites(context: Context): List<Wallpaper> {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val jsonStr = prefs.getString(KEY_FAVORITES, null) ?: return emptyList()
-        return runCatching {
-            val list = mutableListOf<Wallpaper>()
-            val arr = JSONArray(jsonStr)
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                list.add(
-                    Wallpaper(
-                        imgSrc = obj.optString("imgSrc"),
-                        title = obj.optString("title").ifEmpty { null },
-                        url = obj.optString("url").ifEmpty { null },
-                        author = obj.optString("author").ifEmpty { null },
-                        category = obj.optString("category").ifEmpty { null },
-                        resolution = obj.optString("resolution").ifEmpty { null },
-                        thumb = obj.optString("thumb").ifEmpty { null },
-                        description = obj.optString("description").ifEmpty { null }
-                    )
-                )
-            }
-            list
-        }.getOrDefault(emptyList())
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_FAVORITES, null) ?: return emptyList()
+        return runCatching { WallYouFavoritesCodec.decode(raw) }.getOrDefault(emptyList())
     }
 
-    fun isFavorite(context: Context, imgSrc: String): Boolean {
-        return getFavorites(context).any { it.imgSrc == imgSrc }
+    fun exportFavoritesJson(context: Context): String =
+        WallYouFavoritesCodec.encode(getFavorites(context))
+
+    fun importFavoritesJson(context: Context, json: String): Boolean {
+        val imported = runCatching { WallYouFavoritesCodec.decode(json) }.getOrNull() ?: return false
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_FAVORITES, WallYouFavoritesCodec.encode(imported))
+            .apply()
+        return true
     }
+
+    fun isFavorite(context: Context, imgSrc: String): Boolean =
+        getFavorites(context).any { it.imgSrc == imgSrc }
 
     fun toggleFavorite(context: Context, wallpaper: Wallpaper): Boolean {
         val current = getFavorites(context).toMutableList()
         val exists = current.any { it.imgSrc == wallpaper.imgSrc }
-        val newLikedState: Boolean
-
         if (exists) {
             current.removeAll { it.imgSrc == wallpaper.imgSrc }
-            newLikedState = false
         } else {
             current.add(0, wallpaper)
-            newLikedState = true
         }
-
-        val arr = JSONArray()
-        current.forEach { w ->
-            val obj = JSONObject().apply {
-                put("imgSrc", w.imgSrc)
-                put("title", w.title.orEmpty())
-                put("url", w.url.orEmpty())
-                put("author", w.author.orEmpty())
-                put("category", w.category.orEmpty())
-                put("resolution", w.resolution.orEmpty())
-                put("thumb", w.thumb.orEmpty())
-                put("description", w.description.orEmpty())
-            }
-            arr.put(obj)
-        }
-
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_FAVORITES, arr.toString())
+            .putString(KEY_FAVORITES, WallYouFavoritesCodec.encode(current))
             .apply()
-
-        return newLikedState
+        return !exists
     }
 }
