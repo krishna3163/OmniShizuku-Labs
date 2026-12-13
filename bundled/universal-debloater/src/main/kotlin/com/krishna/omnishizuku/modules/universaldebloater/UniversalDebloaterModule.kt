@@ -92,8 +92,12 @@ object PackageSafetyPolicy {
         else -> PackageRisk.USER_APP
     }
 
-    fun canChangeState(app: DebloaterAppInfo): Boolean =
-        classify(app) != PackageRisk.PROTECTED
+    fun canChangeState(app: DebloaterAppInfo, allowSystemPackages: Boolean = false): Boolean =
+        when (classify(app)) {
+            PackageRisk.PROTECTED -> false
+            PackageRisk.SYSTEM_REVIEW -> allowSystemPackages
+            PackageRisk.USER_APP -> true
+        }
 }
 
 /**
@@ -101,7 +105,8 @@ object PackageSafetyPolicy {
  * The UI must pass confirmedByUser=true only from the positive confirmation action.
  */
 class GuardedDebloaterGateway(
-    private val backend: DebloaterBackend
+    private val backend: DebloaterBackend,
+    private val allowSystemPackages: Boolean = false
 ) : DebloaterGateway {
     override fun accessState(): DebloaterAccessState = runCatching {
         backend.accessState()
@@ -139,7 +144,7 @@ class GuardedDebloaterGateway(
             val current = backend.getInstalledApps().singleOrNull {
                 it.packageName == packageName
             } ?: return DebloaterResult.Failure("Package is no longer installed.")
-            if (!PackageSafetyPolicy.canChangeState(current)) {
+            if (!PackageSafetyPolicy.canChangeState(current, allowSystemPackages)) {
                 return DebloaterResult.Failure("This Android package is protected.")
             }
             if (current.isEnabled == enabled) {
