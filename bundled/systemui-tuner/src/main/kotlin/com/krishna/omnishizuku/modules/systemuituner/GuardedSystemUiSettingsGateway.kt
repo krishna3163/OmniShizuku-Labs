@@ -70,9 +70,9 @@ class GuardedSystemUiSettingsGateway(
                     SystemUiOperationResult.Rejected(FailureReason.USER_CONSENT_REQUIRED)
                 else -> {
                     // Never overwrite opaque OEM icon tokens or compound immersive policies.
-                    val current = backend.read(setting.table, setting.key)
                     when (setting) {
                         SystemUiSetting.ICON_BLACKLIST -> {
+                            val current = backend.read(setting.table, setting.key)
                             val existing = SystemUiSettingsCodec.decode(setting, current)
                                 as? SystemUiSettingValue.HiddenIcons
                                 ?: return SystemUiOperationResult.Rejected(FailureReason.INVALID_VALUE)
@@ -83,6 +83,7 @@ class GuardedSystemUiSettingsGateway(
                             }
                         }
                         SystemUiSetting.IMMERSIVE_POLICY -> {
+                            val current = backend.read(setting.table, setting.key)
                             if (SystemUiSettingsCodec.decode(setting, current) == null) {
                                 return SystemUiOperationResult.Rejected(FailureReason.UNSUPPORTED_SETTING)
                             }
