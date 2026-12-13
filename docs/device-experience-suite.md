@@ -26,7 +26,9 @@ The Device Experience Suite is a first-party Android library with typed feature 
 
 The host application remains responsible for:
 - Navigation, onboarding and user-facing controls.
-- Declaring/enabling a NotificationListenerService and guiding users to notification-listener settings.
+- Declaring/enabling a NotificationListenerService and opening the exposed notification-listener settings intent.
+- Guiding users to Notification Policy Access before applying DND quieting; the adapter exposes the matching settings intent.
+- Requesting BLUETOOTH_CONNECT at runtime on Android 12+ before expecting Bluetooth routine events.
 - Guiding users to Notification Policy Access before applying DND quieting.
 - Requesting RECORD_AUDIO before creating its own AudioRecord session.
 - Supplying AudioTrack/AudioRecord objects and PCM buffers owned by the host process.
