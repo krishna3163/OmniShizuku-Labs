@@ -48,7 +48,7 @@ class SoftwareEqualizerProcessor(
         var index = 0
         while (index < validSamples) {
             val channel = index % channelCount
-            var sample = (interleavedPcm[index] * preamp).coerceIn(-1f, 1f)
+            var sample = interleavedPcm[index] * preamp
             for (filter in filters) sample = filter.process(sample, channel)
             interleavedPcm[index] = sample.coerceIn(-1f, 1f)
             index++
