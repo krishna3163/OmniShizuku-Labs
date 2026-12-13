@@ -1,0 +1,17 @@
+name: Pull request large file guard
+on:
+  pull_request:
+    branches: [main]
+permissions: {contents: read}
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: |
+          git diff --name-only origin/main...HEAD | while read f; do
+            [ -f "$f" ] || continue
+            size=$(wc -c < "$f")
+            if [ "$size" -gt 5242880 ]; then echo "Review large file: $f ($size bytes)"; exit 1; fi
+          done
