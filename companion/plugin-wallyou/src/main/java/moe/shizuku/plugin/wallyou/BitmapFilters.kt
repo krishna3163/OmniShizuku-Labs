@@ -47,9 +47,14 @@ object BitmapFilters {
             result = filtered
         }
 
-        // 2. Blur filter
+        // 2. Blur filter. fastBlur returns a new allocation, so release an
+        // intermediate color-filter bitmap while preserving the caller-owned source.
         if (blurRadius > 0) {
-            result = fastBlur(result, min(25, max(1, blurRadius)))
+            val blurred = fastBlur(result, min(25, max(1, blurRadius)))
+            if (result !== src && !result.isRecycled) {
+                result.recycle()
+            }
+            result = blurred
         }
 
         return result

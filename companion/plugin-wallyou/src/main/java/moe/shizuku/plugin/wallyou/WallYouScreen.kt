@@ -699,10 +699,12 @@ private fun WallpaperDetailDialog(
         }
     }
 
-    // Re-apply filters whenever sliders change
+    // Re-apply filters from the original image and release the previous filtered
+    // allocation only after the replacement has been produced.
     LaunchedEffect(rawBitmap, blurRadius, grayscale, brightness) {
         val base = rawBitmap ?: return@LaunchedEffect
-        filteredBitmap = withContext(Dispatchers.Default) {
+        val previousFiltered = filteredBitmap
+        val nextFiltered = withContext(Dispatchers.Default) {
             BitmapFilters.applyFilters(
                 src = base,
                 blurRadius = blurRadius.toInt(),
@@ -710,10 +712,38 @@ private fun WallpaperDetailDialog(
                 brightness = brightness
             )
         }
+        if (previousFiltered != null &&
+            previousFiltered !== base &&
+            previousFiltered !== nextFiltered &&
+            !previousFiltered.isRecycled
+        ) {
+            previousFiltered.recycle()
+        }
+        filteredBitmap = nextFiltered
+    }
+
+    // The full-screen viewer owns both decoded bitmaps. Keep the latest references
+    // so dismissal releases the actual allocations rather than stale initial values.
+    val latestRawBitmap by rememberUpdatedState(rawBitmap)
+    val latestFilteredBitmap by rememberUpdatedState(filteredBitmap)
+    DisposableEffect(wallpaper.imgSrc) {
+        onDispose {
+            val raw = latestRawBitmap
+            val filtered = latestFilteredBitmap
+            if (filtered != null && filtered !== raw && !filtered.isRecycled) {
+                filtered.recycle()
+            }
+            if (raw != null && !raw.isRecycled) {
+                raw.recycle()
+            }
+        }
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            // Keep the owned bitmap alive until an active save/apply operation finishes.
+            if (!isDownloading && !isApplying) onDismiss()
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Box(
@@ -775,6 +805,7 @@ private fun WallpaperDetailDialog(
             ) {
                 IconButton(
                     onClick = onDismiss,
+                    enabled = !isDownloading && !isApplying,
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
