@@ -36,7 +36,7 @@ The registry in [bundled/modules.json](bundled/modules.json) is authoritative.
 | Universal Debloater | Native library and guarded gateway are implemented; host adapter integration and device validation remain |
 | EnforceDoze | Library conversion; audit services, receivers and background lifecycle |
 | ShizuTools Suite | Library conversion; modularize tools and audit manifest/dependencies |
-| Dolphy Hardware Lab | Audit exported components, cleartext/network behavior, hardware permissions and licenses |
+| Dolphy Hardware Lab | Clean-room local hardware capability inventory and diagnostics; Android platform probe and hardware tests pending |
 | ShizuCallRecorder | Review upstream source, GPL-3.0 additional terms, minSdk, recording consent/lawfulness and compatibility |
 
 A skeleton, interface, README or passing static check is not proof of a complete feature.
@@ -81,3 +81,8 @@ Configure branch protection separately: require review and selected status check
 ## Licensing and provenance
 
 First-party Labs code is licensed under GPL-3.0-only, aligning with the OmniShizuku host repository. The root [LICENSE](LICENSE) applies only where no more specific third-party license notice exists; it does **not** relicense imported modules, legacy ZIPs, assets, or copied upstream code. Keep original copyright notices, exact license texts, attribution and NOTICE material. Items with unknown provenance or redistribution terms are not cleared for redistribution. See [docs/LICENSING.md](docs/LICENSING.md) for scope, the Universal Debloater dependency audit and release checklist, and [NOTICE](NOTICE) for attribution.
+
+
+## Clean-room implementation policy
+
+Universal Debloater, EnforceDoze, ShizuTools Suite and Dolphy Hardware Lab are implemented as first-party Labs modules. Public open-source projects are used only to understand feature categories and expected behavior. No upstream source code, snippets, binaries, branding, artwork, data sets or documentation are intentionally vendored. Each module keeps a separate host-adapter boundary and tests; provenance remains `review_required` until maintainer attestation and dependency/data review are complete.
