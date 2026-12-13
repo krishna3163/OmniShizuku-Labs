@@ -740,7 +740,10 @@ private fun WallpaperDetailDialog(
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            // Keep the owned bitmap alive until an active save/apply operation finishes.
+            if (!isDownloading && !isApplying) onDismiss()
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Box(
@@ -802,6 +805,7 @@ private fun WallpaperDetailDialog(
             ) {
                 IconButton(
                     onClick = onDismiss,
+                    enabled = !isDownloading && !isApplying,
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
