@@ -1,0 +1,23 @@
+name: Manifest security audit
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  manifest-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          A='{http://schemas.android.com/apk/res/android}'
+          for p in Path('bundled').glob('*/src/main/AndroidManifest.xml'):
+              root=ET.parse(p).getroot()
+              for tag in ('activity','service','receiver','provider'):
+                  for node in root.iter(tag):
+                      if node.get(A+'exported')=='true':
+                          print('REVIEW exported component:',p,tag)
+              for perm in root.findall('uses-permission'):
+                  print('REVIEW permission:',p,perm.get(A+'name'))
+          print('Static audit done; review findings manually.')
+          PY
