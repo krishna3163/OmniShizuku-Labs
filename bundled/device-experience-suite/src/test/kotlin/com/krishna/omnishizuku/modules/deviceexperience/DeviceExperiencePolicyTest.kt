@@ -22,6 +22,7 @@ class DeviceExperiencePolicyTest {
         assertTrue(ConnectivityPolicy.emergencyServicesAlwaysAllowed())
         assertNotNull(ConnectivityPolicy.validate(ConnectivityProfile(AvailabilityMode.RESTORE_PREVIOUS, true, false)))
         assertNull(ConnectivityPolicy.validate(ConnectivityProfile(AvailabilityMode.QUIET_PROFILE, true, true)))
+        assertNotNull(ConnectivityPolicy.validate(ConnectivityProfile(AvailabilityMode.QUIET_PROFILE, false, true)))
     }
 
     @Test fun audioControlsValidatePackageAndRanges() {
