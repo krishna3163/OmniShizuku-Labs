@@ -1,0 +1,11 @@
+name: Dependency inventory
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          find . -type f \( -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'gradle.properties' -o -name 'libs.versions.toml' -o -name 'package.json' -o -name 'requirements*.txt' \) -print
+          echo 'Inventory only: no root Gradle build is currently defined.'
