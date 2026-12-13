@@ -83,6 +83,7 @@ jobs:
             :plugin-enforcedoze:testDebugUnitTest :plugin-enforcedoze:assembleDebug \
             :plugin-shizutools:testDebugUnitTest :plugin-shizutools:assembleDebug \
             :plugin-wallyou:testDebugUnitTest :plugin-wallyou:assembleDebug \
+            :plugin-wallyou:assembleDebugAndroidTest \
             :dolphy:testDebugUnitTest :dolphy:assembleDebug \
             --no-daemon
           if [ -n "$RELEASE_KEYSTORE_FILE" ]; then
