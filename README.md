@@ -2,7 +2,7 @@
 
 Development and verification workspace for features prepared as bundled Android libraries for [OmniShizuku](https://github.com/krishna3163/OmniShizuku).
 
-> **Current limitation:** this repository is a Labs scaffold, not yet a standalone Android Gradle project. CI currently performs repository, metadata, source, security and packaging checks. It does not claim to build an APK or prove behavior on a real device.
+> **Current limitation:** this is not the OmniShizuku host application. A minimal root Gradle project now builds and tests the isolated SystemUI Tuner Android library only; it does not build a host APK or prove Shizuku/SystemUI behavior on a real device.
 
 ## Architecture
 
@@ -47,20 +47,21 @@ Independent Actions workflows cover Python syntax, JSON validity, Markdown hygie
 
 ### What CI cannot prove yet
 
-Without a reproducible root Gradle build, emulator/device matrix and host gateway, Actions cannot prove Android compilation, Shizuku authorization, SystemUI behavior, OEM compatibility, hardware functionality, UI rendering, call-recording lawfulness or background lifecycle correctness. Static scanners can produce findings requiring human review. Passing CI is not a substitute for manual security review or device testing.
+Without the host application, a Shizuku-backed host adapter and an emulator/device matrix, Actions cannot prove real Shizuku authorization, SystemUI behavior, OEM compatibility, UI rendering, hardware functionality, call-recording lawfulness or background lifecycle correctness. The SystemUI Tuner workflow does compile that library and run its local JUnit tests. Static scanners can produce findings requiring human review. Passing CI is not a substitute for manual security review or device testing.
 
 ## Local checks
 
-Requirements: Git and Python 3.12+. Run:
+Requirements: Git, Python 3.12+, JDK 17, Gradle 8.13 and Android SDK Platform 36. Run:
 
 ```bash
 python3 -m compileall -q scripts
 python3 scripts/validate_labs_store.py
 python3 -m json.tool store.json >/dev/null
 python3 -m json.tool bundled/modules.json >/dev/null
+gradle :systemui-tuner:testDebugUnitTest :systemui-tuner:assembleDebug
 ```
 
-No `./gradlew assemble` command is documented until a root Gradle wrapper, settings and build files exist.
+The root Gradle project intentionally includes only `bundled/systemui-tuner`; it does not package an application.
 
 ## Contribution workflow
 

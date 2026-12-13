@@ -69,6 +69,27 @@ class GuardedSystemUiSettingsGateway(
                 !backend.hasUserConsent(setting) ->
                     SystemUiOperationResult.Rejected(FailureReason.USER_CONSENT_REQUIRED)
                 else -> {
+                    // Never overwrite opaque OEM icon tokens or compound immersive policies.
+                    when (setting) {
+                        SystemUiSetting.ICON_BLACKLIST -> {
+                            val current = backend.read(setting.table, setting.key)
+                            val existing = SystemUiSettingsCodec.decode(setting, current)
+                                as? SystemUiSettingValue.HiddenIcons
+                                ?: return SystemUiOperationResult.Rejected(FailureReason.INVALID_VALUE)
+                            val requested = value as? SystemUiSettingValue.HiddenIcons
+                                ?: return SystemUiOperationResult.Rejected(FailureReason.INVALID_VALUE)
+                            if (!requested.preservedUnknownSlots.containsAll(existing.preservedUnknownSlots)) {
+                                return SystemUiOperationResult.Rejected(FailureReason.INVALID_VALUE)
+                            }
+                        }
+                        SystemUiSetting.IMMERSIVE_POLICY -> {
+                            val current = backend.read(setting.table, setting.key)
+                            if (SystemUiSettingsCodec.decode(setting, current) == null) {
+                                return SystemUiOperationResult.Rejected(FailureReason.UNSUPPORTED_SETTING)
+                            }
+                        }
+                        else -> Unit
+                    }
                     val encoded = try {
                         SystemUiSettingsCodec.encode(setting, value)
                     } catch (_: IllegalArgumentException) {
