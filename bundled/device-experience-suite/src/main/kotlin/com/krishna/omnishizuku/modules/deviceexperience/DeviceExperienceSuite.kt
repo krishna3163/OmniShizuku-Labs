@@ -148,12 +148,18 @@ data class DeviceRoutine(
     val id: String,
     val trigger: RoutineTrigger,
     val actions: List<RoutineAction>,
-    val enabled: Boolean
+    val enabled: Boolean,
+    val triggerValue: String? = null
 )
 
 object RoutinePolicy {
     fun validate(routine: DeviceRoutine): String? = when {
         routine.id.isBlank() -> "Routine ID is required."
+        routine.trigger == RoutineTrigger.TIME_WINDOW &&
+            (routine.triggerValue == null || !Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d-(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(routine.triggerValue)) ->
+            "Time-window trigger must use HH:mm-HH:mm format."
+        routine.trigger != RoutineTrigger.TIME_WINDOW && routine.triggerValue != null ->
+            "Only time-window triggers may contain a trigger value."
         routine.actions.isEmpty() -> "A routine must contain at least one action."
         routine.actions.size > 12 -> "A routine cannot contain more than 12 actions."
         routine.actions.any { it.value.length > 128 || it.value.contains('\n') } ->
@@ -167,6 +173,21 @@ object RoutinePolicy {
             }
         } -> "Routine action value is not valid for its action type."
         else -> null
+    }
+
+    fun isTimeWindowActive(routine: DeviceRoutine, minuteOfDay: Int): Boolean {
+        if (routine.trigger != RoutineTrigger.TIME_WINDOW || !routine.enabled ||
+            validate(routine) != null || minuteOfDay !in 0..1439
+        ) return false
+        val parts = routine.triggerValue!!.split("-", limit = 2)
+        fun minute(value: String): Int {
+            val time = value.split(":")
+            return time[0].toInt() * 60 + time[1].toInt()
+        }
+        val start = minute(parts[0])
+        val end = minute(parts[1])
+        return if (start < end) minuteOfDay >= start && minuteOfDay < end
+        else minuteOfDay >= start || minuteOfDay < end
     }
 }
 
