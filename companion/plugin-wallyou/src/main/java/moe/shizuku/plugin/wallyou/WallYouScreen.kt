@@ -102,6 +102,8 @@ fun WallYouScreen(
     var searchQuery by remember { mutableStateOf("") }
     var searchHistory by remember { mutableStateOf(WallYouSearchHistory.get(context)) }
     var activeTag by remember { mutableStateOf("Trending") }
+    var orientationFilter by remember { mutableStateOf(WallpaperOrientationFilter.ANY) }
+    var minimumResolution by remember { mutableStateOf(WallpaperMinimumResolution.ANY) }
 
     var wallpapers by remember { mutableStateOf<List<Wallpaper>>(emptyList()) }
     var favorites by remember { mutableStateOf<List<Wallpaper>>(emptyList()) }
@@ -112,6 +114,9 @@ fun WallYouScreen(
     var hasMorePages by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var activeWallpaperDetail by remember { mutableStateOf<Wallpaper?>(null) }
+    val filteredWallpapers = remember(wallpapers, orientationFilter, minimumResolution) {
+        WallYouWallpaperFilters.filter(wallpapers, orientationFilter, minimumResolution)
+    }
 
     fun refreshFavorites() {
         favorites = WallYouFavoritesManager.getFavorites(context)
@@ -430,6 +435,32 @@ fun WallYouScreen(
                     }
                 }
 
+                // Metadata filters are local so providers without filter endpoints still work.
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(WallpaperOrientationFilter.entries.toList()) { option ->
+                        FilterChip(
+                            selected = orientationFilter == option,
+                            onClick = { orientationFilter = option },
+                            label = { Text(option.label, fontSize = 11.sp) }
+                        )
+                    }
+                }
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(WallpaperMinimumResolution.entries.toList()) { option ->
+                        FilterChip(
+                            selected = minimumResolution == option,
+                            onClick = { minimumResolution = option },
+                            label = { Text(option.label, fontSize = 11.sp) }
+                        )
+                    }
+                }
+
                 // Main Content
                 Box(modifier = Modifier.fillMaxSize()) {
                     if (loading && wallpapers.isEmpty()) {
@@ -512,9 +543,19 @@ fun WallYouScreen(
                                 }
                             }
                         }
+                    } else if (filteredWallpapers.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("No wallpapers match these filters.", style = MaterialTheme.typography.titleMedium)
+                                TextButton(onClick = {
+                                    orientationFilter = WallpaperOrientationFilter.ANY
+                                    minimumResolution = WallpaperMinimumResolution.ANY
+                                }) { Text("Clear filters") }
+                            }
+                        }
                     } else {
                         WallpaperGridList(
-                            wallpapers = wallpapers,
+                            wallpapers = filteredWallpapers,
                             onWallpaperClick = { openWallpaper(it) },
                             canLoadMore = hasMorePages && selectedEngine.name in listOf(
                                 "Wallhaven", "Pixabay", "Unsplash",
@@ -1080,6 +1121,20 @@ private fun WallpaperDetailDialog(
                             } else {
                                 Icon(Icons.Default.Download, contentDescription = "Download")
                             }
+                        }
+
+                        IconButton(
+                            onClick = {
+                                val queued = WallYouDownloadQueue.enqueue(context, wallpaper.imgSrc, wallpaper.title)
+                                Toast.makeText(
+                                    context,
+                                    if (queued) "Added to background download queue" else "Wallpaper URL is not safe to queue",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            enabled = !isDownloading && !isApplying
+                        ) {
+                            Icon(Icons.Default.PlaylistAdd, contentDescription = "Queue original wallpaper download")
                         }
                     }
                 }
