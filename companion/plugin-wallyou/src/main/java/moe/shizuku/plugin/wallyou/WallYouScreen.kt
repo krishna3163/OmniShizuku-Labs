@@ -105,6 +105,7 @@ fun WallYouScreen(
     var favorites by remember { mutableStateOf<List<Wallpaper>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(1) }
+    var requestGeneration by remember { mutableIntStateOf(0) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var activeWallpaperDetail by remember { mutableStateOf<Wallpaper?>(null) }
 
@@ -118,7 +119,8 @@ fun WallYouScreen(
 
     fun loadWallpapers(reset: Boolean = false) {
         scope.launch {
-            if (loading) return@launch
+            if (loading && !reset) return@launch
+            val requestId = ++requestGeneration
             if (reset) {
                 page = 1
                 wallpapers = emptyList()
@@ -171,6 +173,7 @@ fun WallYouScreen(
                     api.getWallpapers(currentPage)
                 }
 
+                if (requestId != requestGeneration) return@launch
                 if (results.isEmpty() && currentPage == 1) {
                     errorMessage = "No wallpapers returned from ${selectedEngine.name}"
                 } else {
@@ -179,9 +182,11 @@ fun WallYouScreen(
                     page = currentPage + 1
                 }
             } catch (e: Exception) {
-                errorMessage = e.localizedMessage ?: "Failed to load wallpapers"
+                if (requestId == requestGeneration) {
+                    errorMessage = e.localizedMessage ?: "Failed to load wallpapers"
+                }
             } finally {
-                loading = false
+                if (requestId == requestGeneration) loading = false
             }
         }
     }
@@ -346,24 +351,25 @@ fun WallYouScreen(
 
                 }
 
-                // Categories remain available for providers that do not expose text search.
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(POPULAR_TAGS) { tag ->
-                        val isTagActive = activeTag == tag && searchQuery.isBlank()
-                        FilterChip(
-                            selected = isTagActive,
-                            onClick = {
-                                activeTag = tag
-                                searchQuery = ""
-                            },
-                            label = { Text(tag, fontSize = 12.sp) },
-                            shape = RoundedCornerShape(8.dp)
-                        )
+                if (selectedEngine.supportsSearch) {
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(POPULAR_TAGS) { tag ->
+                            val isTagActive = activeTag == tag && searchQuery.isBlank()
+                            FilterChip(
+                                selected = isTagActive,
+                                onClick = {
+                                    activeTag = tag
+                                    searchQuery = ""
+                                },
+                                label = { Text(tag, fontSize = 12.sp) },
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                        }
                     }
                 }
 
