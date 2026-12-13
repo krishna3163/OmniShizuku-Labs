@@ -100,6 +100,7 @@ fun WallYouScreen(
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Explore, 1: Favorites
     var selectedEngine by remember { mutableStateOf(ENGINES[0]) }
     var searchQuery by remember { mutableStateOf("") }
+    var searchHistory by remember { mutableStateOf(WallYouSearchHistory.get(context)) }
     var activeTag by remember { mutableStateOf("Trending") }
 
     var wallpapers by remember { mutableStateOf<List<Wallpaper>>(emptyList()) }
@@ -200,7 +201,10 @@ fun WallYouScreen(
 
     // Search is debounced so typing does not issue one network request per character.
     LaunchedEffect(selectedEngine, activeTag, searchQuery) {
-        if (searchQuery.isNotBlank()) kotlinx.coroutines.delay(400)
+        if (searchQuery.isNotBlank()) {
+            kotlinx.coroutines.delay(400)
+            searchHistory = WallYouSearchHistory.record(context, searchQuery)
+        }
         loadWallpapers(reset = true)
     }
 
@@ -353,12 +357,41 @@ fun WallYouScreen(
                                         Icon(Icons.Default.Close, contentDescription = "Clear")
                                     }
                                 } else {
-                                    Icon(Icons.Default.Search, contentDescription = "Search")
+                                    IconButton(onClick = {
+                                        if (searchQuery.isNotBlank()) {
+                                            searchHistory = WallYouSearchHistory.record(context, searchQuery)
+                                        }
+                                    }) {
+                                        Icon(Icons.Default.Search, contentDescription = "Save search")
+                                    }
                                 }
                             }
                         )
                     }
 
+                }
+
+                if (selectedEngine.supportsSearch && searchHistory.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Recent searches", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = {
+                            WallYouSearchHistory.clear(context)
+                            searchHistory = emptyList()
+                        }) { Text("Clear") }
+                    }
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(searchHistory) { query ->
+                            SuggestionChip(onClick = { searchQuery = query }, label = { Text(query) })
+                        }
+                    }
                 }
 
                 if (selectedEngine.supportsSearch) {
