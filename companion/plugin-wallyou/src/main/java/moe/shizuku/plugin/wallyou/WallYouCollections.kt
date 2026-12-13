@@ -40,9 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import net.youapps.wallpaper_apis.Wallpaper
 import org.json.JSONArray
 import org.json.JSONObject
@@ -142,13 +139,12 @@ object WallYouCollectionsManager {
 @Composable
 fun WallYouCollectionsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var collections by remember { mutableStateOf(WallYouCollectionsManager.getCollections(context)) }
     var favorites by remember { mutableStateOf(WallYouFavoritesManager.getFavorites(context)) }
     var newName by remember { mutableStateOf("") }
     var showCreate by remember { mutableStateOf(false) }
     var selectedCollection by remember { mutableStateOf<WallYouCollection?>(null) }
-    var showAddTo by remember { mutableStateOf<Wallpaper?>(null) }
+    var showAddTo by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -198,7 +194,7 @@ fun WallYouCollectionsScreen(onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Button(onClick = { favorites = WallYouFavoritesManager.getFavorites(context); showAddTo = favorites.firstOrNull() }, enabled = favorites.isNotEmpty()) {
+            Button(onClick = { favorites = WallYouFavoritesManager.getFavorites(context); showAddTo = true }, enabled = favorites.isNotEmpty() && collections.isNotEmpty()) {
                 Icon(Icons.Outlined.Favorite, contentDescription = null)
                 Text("Add favorites to a collection")
             }
@@ -249,25 +245,24 @@ fun WallYouCollectionsScreen(onBack: () -> Unit) {
         )
     }
 
-    showAddTo?.let { wallpaper ->
+    if (showAddTo) {
         AlertDialog(
-            onDismissRequest = { showAddTo = null },
-            title = { Text("Add favorite to collection") },
+            onDismissRequest = { showAddTo = false },
+            title = { Text("Add favorites to collection") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Add all ${favorites.size} saved favorites to:")
                     collections.forEach { collection ->
                         TextButton(onClick = {
-                            WallYouCollectionsManager.addWallpaper(context, collection.id, wallpaper)
+                            favorites.forEach { wallpaper ->
+                                WallYouCollectionsManager.addWallpaper(context, collection.id, wallpaper)
+                            }
                             collections = WallYouCollectionsManager.getCollections(context)
-                            val remaining = favorites.dropWhile { it.imgSrc != wallpaper.imgSrc }.drop(1)
-                            favorites = remaining
-                            showAddTo = remaining.firstOrNull()
+                            showAddTo = false
                         }) { Text(collection.name) }
                     }
-                    if (collections.isEmpty()) Text("Create a collection first.")
                 }
             },
-            confirmButton = { TextButton(onClick = { showAddTo = null }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { showAddTo = false }) { Text("Close") } }
         )
     }
-}
