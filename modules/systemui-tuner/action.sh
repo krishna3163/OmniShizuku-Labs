@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 OmniShizuku
+# SPDX-License-Identifier: GPL-3.0-only
 #!/system/bin/sh
 # SystemUI Tuner diagnostic summary action (OmniShizuku ADB Module)
 
