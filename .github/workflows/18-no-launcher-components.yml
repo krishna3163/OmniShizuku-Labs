@@ -1,0 +1,21 @@
+name: Bundled launcher component policy
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  launcher-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          A='{http://schemas.android.com/apk/res/android}'
+          for p in Path('bundled').glob('*/src/main/AndroidManifest.xml'):
+              for a in ET.parse(p).getroot().iter('activity'):
+                  for f in a.findall('intent-filter'):
+                      actions={x.get(A+'name') for x in f.findall('action')}
+                      cats={x.get(A+'name') for x in f.findall('category')}
+                      assert not ('android.intent.action.MAIN' in actions and 'android.intent.category.LAUNCHER' in cats), p
+          print('No launcher activities in bundled modules')
+          PY
