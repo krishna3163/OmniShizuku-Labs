@@ -50,11 +50,11 @@ object SystemUiSettingsCodec {
             SystemUiSetting.WINDOW_ANIMATION_SCALE,
             SystemUiSetting.TRANSITION_ANIMATION_SCALE,
             SystemUiSetting.ANIMATOR_DURATION_SCALE ->
-                Multiplier.entries.firstOrNull { it.rawValue == value }?.let(SystemUiSettingValue::AnimationScale)
+                Multiplier.values().firstOrNull { it.rawValue == value }?.let(SystemUiSettingValue::AnimationScale)
             SystemUiSetting.ICON_BLACKLIST -> {
                 val tokens = value.split(',').map(String::trim).filter(String::isNotEmpty)
                 if (tokens.any { !safeToken.matches(it) }) return null
-                val known = StatusBarSlot.entries.associateBy(StatusBarSlot::settingValue)
+                val known = StatusBarSlot.values().associateBy(StatusBarSlot::settingValue)
                 SystemUiSettingValue.HiddenIcons(
                     tokens.mapNotNull(known::get).toSet(),
                     tokens.filterNot(known::containsKey).toSet()
