@@ -88,6 +88,7 @@ class DeviceExperiencePolicyTest {
         assertTrue(RoutinePolicy.isTimeWindowActive(overnight, 2 * 60))
         assertFalse(RoutinePolicy.isTimeWindowActive(overnight, 12 * 60))
         assertNotNull(RoutinePolicy.validate(overnight.copy(triggerValue = "bad")))
+        assertNotNull(RoutinePolicy.validate(overnight.copy(triggerValue = "08:00-08:00")))
     }
 
     @Test fun controllerRejectsUnavailableAccessWithoutExecuting() {
