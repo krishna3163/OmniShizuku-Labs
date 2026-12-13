@@ -377,13 +377,7 @@ fun WallYouScreen(
                                         Icon(Icons.Default.Close, contentDescription = "Clear")
                                     }
                                 } else {
-                                    IconButton(onClick = {
-                                        if (searchQuery.isNotBlank()) {
-                                            searchHistory = WallYouSearchHistory.record(context, searchQuery)
-                                        }
-                                    }) {
-                                        Icon(Icons.Default.Search, contentDescription = "Save search")
-                                    }
+                                    Icon(Icons.Default.Search, contentDescription = "Search")
                                 }
                             }
                         )
@@ -568,7 +562,7 @@ fun WallYouScreen(
                 } else {
                     WallpaperGridList(
                         wallpapers = favorites,
-                        onWallpaperClick = { activeWallpaperDetail = it },
+                        onWallpaperClick = { openWallpaper(it) },
                         canLoadMore = false,
                         isLoadingMore = false,
                         onLoadMore = {}
