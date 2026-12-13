@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioRecord
+import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.Equalizer
 import android.media.audiofx.NoiseSuppressor
@@ -106,6 +107,18 @@ class MicrophoneEffectsHandle private constructor(
                     }
                     created += NoiseSuppressor.create(audioRecord.audioSessionId)
                         ?: return AudioEffectSetupResult.Unsupported("Noise suppression could not be attached.")
+                }
+                if (profile.echoCancellation) {
+                    if (!AcousticEchoCanceler.isAvailable()) {
+                        created.forEach { it.release() }
+                        return AudioEffectSetupResult.Unsupported("Acoustic echo cancellation is unavailable on this device.")
+                    }
+                    val echo = AcousticEchoCanceler.create(audioRecord.audioSessionId)
+                    if (echo == null) {
+                        created.forEach { it.release() }
+                        return AudioEffectSetupResult.Unsupported("Acoustic echo cancellation could not be attached.")
+                    }
+                    created += echo
                 }
                 if (profile.automaticGainControl) {
                     if (!AutomaticGainControl.isAvailable()) {
