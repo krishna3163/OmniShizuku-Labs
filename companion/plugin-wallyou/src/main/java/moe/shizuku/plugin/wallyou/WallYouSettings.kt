@@ -717,14 +717,8 @@ fun WallYouSettingsScreen(onBack: () -> Unit) {
                                                     runCatching {
                                                         val uri = Uri.parse(entry.url)
                                                         val bitmap = if (uri.scheme == "http" || uri.scheme == "https") {
-                                                            val request = Request.Builder().url(entry.url).build()
-                                                            RetrofitHelper.okHttpClient.newCall(request).execute().use { response ->
-                                                                check(response.isSuccessful) { "Image download failed (${response.code})" }
-                                                                val bytes = response.body?.bytes()
-                                                                    ?: error("Wallpaper image is empty")
-                                                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                                                                    ?: error("Could not decode wallpaper")
-                                                            }
+                                                            WallpaperManagerHelper.fetchBitmap(context, entry.url)
+                                                                ?: error("Could not download wallpaper")
                                                         } else {
                                                             context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
                                                                 ?: error("Wallpaper is no longer available")
@@ -732,7 +726,7 @@ fun WallYouSettingsScreen(onBack: () -> Unit) {
                                                         try {
                                                             WallpaperManagerHelper.applyWallpaper(context, bitmap, targetMode).getOrThrow()
                                                         } finally {
-                                                            bitmap.recycle()
+                                                            if (!bitmap.isRecycled) bitmap.recycle()
                                                         }
                                                     }
                                                 }.isSuccess
