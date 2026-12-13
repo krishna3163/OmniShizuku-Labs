@@ -42,6 +42,46 @@ object WallYouFilterPresetManager {
         }.getOrDefault(emptyList())
     }
 
+    fun exportJson(context: Context): String {
+        val array = JSONArray()
+        getPresets(context).forEach {
+            array.put(
+                JSONObject()
+                    .put("id", it.id)
+                    .put("name", it.name)
+                    .put("blur", it.blurRadius.toDouble())
+                    .put("grayscale", it.grayscale)
+                    .put("brightness", it.brightness.toDouble())
+            )
+        }
+        return array.toString()
+    }
+
+    fun importJson(context: Context, json: String): Boolean {
+        if (json.length > 64_000) return false
+        val parsed = runCatching {
+            val array = JSONArray(json)
+            require(array.length() <= MAX_PRESETS)
+            val ids = mutableSetOf<String>()
+            val names = mutableSetOf<String>()
+            buildList {
+                for (i in 0 until array.length()) {
+                    val item = array.getJSONObject(i)
+                    val id = item.getString("id").trim()
+                    val name = item.getString("name").trim().take(32)
+                    require(id.isNotBlank() && ids.add(id))
+                    require(name.isNotBlank() && names.add(name.lowercase()))
+                    val blur = item.getDouble("blur").toFloat()
+                    val brightness = item.getDouble("brightness").toFloat()
+                    require(blur in 0f..25f && brightness in 0.3f..1.8f)
+                    add(WallYouFilterPreset(id, name, blur, item.getBoolean("grayscale"), brightness))
+                }
+            }
+        }.getOrNull() ?: return false
+        persist(context, parsed)
+        return true
+    }
+
     fun save(
         context: Context,
         name: String,
