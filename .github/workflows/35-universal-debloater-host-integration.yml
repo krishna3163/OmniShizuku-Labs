@@ -1,0 +1,209 @@
+# SPDX-FileCopyrightText: 2026 Krishna Kumar
+# SPDX-License-Identifier: GPL-3.0-only
+name: Universal Debloater host Shizuku integration
+
+on:
+  workflow_call:
+    inputs:
+      host_repository:
+        description: Host application repository (owner/name).
+        type: string
+        required: false
+        default: krishna3163/OmniShizuku
+      host_ref:
+        description: Host application branch, tag or commit.
+        type: string
+        required: false
+        default: main
+      host_gradle_root:
+        description: Directory containing the host application's gradlew.
+        type: string
+        required: false
+        default: .
+      unit_test_task:
+        description: Gradle unit-test task for the host app.
+        type: string
+        required: false
+        default: :app:testDebugUnitTest
+      assemble_task:
+        description: Gradle assemble task for the host app.
+        type: string
+        required: false
+        default: :app:assembleDebug
+      android_api_level:
+        description: Android SDK platform to install.
+        type: string
+        required: false
+        default: "36"
+  workflow_dispatch:
+    inputs:
+      host_repository:
+        description: Host application repository (owner/name).
+        type: string
+        required: true
+        default: krishna3163/OmniShizuku
+      host_ref:
+        description: Host application branch, tag or commit.
+        type: string
+        required: true
+        default: main
+      host_gradle_root:
+        description: Directory containing the host application's gradlew.
+        type: string
+        required: true
+        default: .
+      unit_test_task:
+        description: Gradle unit-test task for the host app.
+        type: string
+        required: true
+        default: :app:testDebugUnitTest
+      assemble_task:
+        description: Gradle assemble task for the host app.
+        type: string
+        required: true
+        default: :app:assembleDebug
+      android_api_level:
+        description: Android SDK platform to install.
+        type: string
+        required: true
+        default: "36"
+
+permissions:
+  contents: read
+
+jobs:
+  host-adapter:
+    name: Verify host adapter and build host app
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      HOST_REPOSITORY: ${{ inputs.host_repository }}
+      HOST_REF: ${{ inputs.host_ref }}
+      HOST_GRADLE_ROOT: ${{ inputs.host_gradle_root }}
+      UNIT_TEST_TASK: ${{ inputs.unit_test_task }}
+      ASSEMBLE_TASK: ${{ inputs.assemble_task }}
+      ANDROID_API_LEVEL: ${{ inputs.android_api_level }}
+    steps:
+      - name: Check out host application
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.host_repository }}
+          ref: ${{ inputs.host_ref }}
+          path: host-app
+
+      - name: Check out library contract
+        uses: actions/checkout@v4
+        with:
+          repository: krishna3163/OmniShizuku-Labs
+          ref: main
+          path: labs
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform
+        shell: bash
+        run: |
+          sdkmanager "platform-tools" "platforms;android-${ANDROID_API_LEVEL}" \
+            "build-tools;${ANDROID_API_LEVEL}.0.0"
+
+      - name: Verify real host adapter and focused tests exist
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          root = Path("host-app")
+          excluded = {".git", ".gradle", "build", ".idea"}
+          sources = [
+              path for path in root.rglob("*")
+              if path.is_file()
+              and path.suffix in {".kt", ".java"}
+              and not excluded.intersection(path.parts)
+          ]
+
+          adapter_pattern = re.compile(
+              r":\s*(?:[\w.]+\.)?DebloaterBackend\b"
+              r"|implements\s+[\w.]*DebloaterBackend\b"
+          )
+          adapters = [
+              path for path in sources
+              if adapter_pattern.search(path.read_text(encoding="utf-8", errors="ignore"))
+          ]
+          if not adapters:
+              print("ERROR: No host class implementing DebloaterBackend was found.")
+              print("Implement the library contract in the host app before running this gate.")
+              sys.exit(1)
+
+          tests = [
+              path for path in sources
+              if ("test" in path.parts or "androidTest" in path.parts)
+              and "debloater" in path.as_posix().lower()
+              and "test" in path.name.lower()
+              and "DebloaterBackend" in path.read_text(encoding="utf-8", errors="ignore")
+          ]
+          if not tests:
+              print("ERROR: No focused DebloaterBackend test was found under test/ or androidTest/.")
+              print("Add host-side tests for Shizuku availability, permission denial/revocation,")
+              print("service loss, package inventory and guarded enable/restore operations.")
+              sys.exit(1)
+
+          print("Host adapter implementation:")
+          for path in adapters:
+              print(f"  - {path}")
+          print("Focused adapter tests:")
+          for path in tests:
+              print(f"  - {path}")
+          PY
+
+      - name: Validate host Gradle wrapper
+        shell: bash
+        run: |
+          ROOT="host-app/${HOST_GRADLE_ROOT}"
+          test -x "${ROOT}/gradlew" || {
+            echo "::error::Gradle wrapper not found at ${ROOT}/gradlew"
+            exit 1
+          }
+
+      - name: Run host adapter tests and assemble app
+        shell: bash
+        run: |
+          cd "host-app/${HOST_GRADLE_ROOT}"
+          ./gradlew --no-daemon --stacktrace \
+            "${UNIT_TEST_TASK}" \
+            "${ASSEMBLE_TASK}"
+
+      - name: Upload host test reports and APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: universal-debloater-host-integration
+          path: |
+            host-app/**/build/test-results/**/*.xml
+            host-app/**/build/reports/tests/**
+            host-app/**/build/outputs/apk/**/*.apk
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Explain validation boundary
+        if: success()
+        run: |
+          {
+            echo "## Host adapter CI passed"
+            echo ""
+            echo "- A concrete host implementation of `DebloaterBackend` was found."
+            echo "- Focused host-side adapter tests were found and the configured Gradle test task passed."
+            echo "- The host application assemble task passed."
+            echo ""
+            echo "**Device gate still required:** this runner does not prove that the Shizuku service"
+            echo "is running or authorized on a physical device. Verify permission grant/revocation,"
+            echo "service death/reconnect, package operations and OEM recovery on supported devices."
+          } >> "${GITHUB_STEP_SUMMARY}"
