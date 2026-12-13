@@ -344,27 +344,26 @@ fun WallYouScreen(
                         )
                     }
 
-                    // Popular tags row
-                    LazyRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(POPULAR_TAGS) { tag ->
-                            val isTagActive = activeTag == tag && searchQuery.isBlank()
-                            SuggestionChip(
-                                onClick = {
-                                    activeTag = tag
-                                    searchQuery = ""
-                                },
-                                label = { Text(tag, fontSize = 12.sp) },
-                                shape = RoundedCornerShape(8.dp),
-                                colors = SuggestionChipDefaults.suggestionChipColors(
-                                    containerColor = if (isTagActive) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-                                )
-                            )
-                        }
+                }
+
+                // Categories remain available for providers that do not expose text search.
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(POPULAR_TAGS) { tag ->
+                        val isTagActive = activeTag == tag && searchQuery.isBlank()
+                        FilterChip(
+                            selected = isTagActive,
+                            onClick = {
+                                activeTag = tag
+                                searchQuery = ""
+                            },
+                            label = { Text(tag, fontSize = 12.sp) },
+                            shape = RoundedCornerShape(8.dp)
+                        )
                     }
                 }
 
