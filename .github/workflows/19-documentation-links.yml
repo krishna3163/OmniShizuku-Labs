@@ -1,0 +1,22 @@
+name: Documentation local links
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          errors=[]
+          for p in Path('.').rglob('*.md'):
+              if '.git' in p.parts: continue
+              for target in re.findall(r'\[[^\]]*\]\(([^)]+)\)',p.read_text()):
+                  if target.startswith(('http://','https://','#','mailto:')): continue
+                  target=target.split('#',1)[0]
+                  if target and not (p.parent/target).exists() and not Path(target).exists(): errors.append(f'{p}: {target}')
+          if errors: raise SystemExit('\n'.join(errors))
+          print('Local Markdown links valid')
+          PY
