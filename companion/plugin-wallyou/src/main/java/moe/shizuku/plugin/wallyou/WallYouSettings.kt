@@ -370,6 +370,17 @@ fun WallYouSettingsScreen(onBack: () -> Unit) {
                     runCatching {
                         val json = readLimitedBackup(context, uri) ?: error("Could not read backup")
                         check(WallYouBackupManager.import(context, json)) { "Invalid or unsupported backup" }
+                        enabled = WallYouChangerPrefs.isEnabled(context)
+                        intervalMinutes = WallYouChangerPrefs.getIntervalMinutes(context)
+                        targetMode = WallYouChangerPrefs.getTargetMode(context)
+                        sourceType = WallYouChangerPrefs.getSourceType(context)
+                        folderUri = WallYouChangerPrefs.getFolderUri(context)
+                        shuffle = WallYouChangerPrefs.isShuffle(context)
+                        networkFilter = WallYouChangerPrefs.getNetworkFilter(context)
+                        enabledOnlineSources = WallYouChangerPrefs.getEnabledOnlineSources(context)
+                        history = WallYouChangerPrefs.getHistory(context)
+                        lastWallpaperUri = WallYouChangerPrefs.getLastWallpaperUri(context)
+                        lastChangedTime = WallYouChangerPrefs.getLastChangedTime(context)
                         Toast.makeText(context, "Backup restored. Re-select a gallery folder if needed.", Toast.LENGTH_LONG).show()
                     }.onFailure {
                         Toast.makeText(context, "Backup restore failed: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
