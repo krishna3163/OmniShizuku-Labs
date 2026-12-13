@@ -12,7 +12,7 @@ The Device Experience Suite is a first-party Android library with typed feature 
 | Feature | Implemented behavior | Boundary |
 |---|---|---|
 | Audio equalizer | Attaches Android Equalizer to a host-owned playback audio session, clamps band levels to device capability and releases the effect handle | Does not process another app's audio; device preamp control is explicitly unsupported |
-| Microphone processing | Attaches available NoiseSuppressor and AutomaticGainControl effects to a host-owned AudioRecord session | Performs a live RECORD_AUDIO permission check; no hidden recording or cross-app microphone processing |
+| Microphone processing | Attaches available NoiseSuppressor, AcousticEchoCanceler and AutomaticGainControl effects to a host-owned AudioRecord session | Performs a live RECORD_AUDIO permission check; no hidden recording or cross-app microphone processing |
 | Media controls | Discovers active MediaSession packages and sends PLAY, PAUSE, NEXT and PREVIOUS | Requires the host's enabled notification-listener component; no ad/DRM/subscription bypass |
 | Display profiles | Validated Material color profile and per-app dark-mode schedule models | Actual system overlay / force-dark application requires a privileged, version-specific host adapter |
 | Connectivity | Validated quiet/restore preference model with emergency-service invariant | No radio, carrier, call-blocking or emergency-call manipulation |
@@ -34,7 +34,7 @@ This library does not execute shell text, Python plugins, downloaded code, arbit
 
 ## Compatibility and limitations
 
-The Android audio effect APIs are device-dependent. Equalizer, NoiseSuppressor and AutomaticGainControl may be unavailable or reject a session. Effects are attached only to sessions owned by the host process and must be closed when the corresponding audio session ends. MediaSessionManager requires notification-listener access and only exposes apps with active media sessions. Split-screen launch uses the public adjacent-task flag; the operating system may ignore adjacency or refuse the request, and the library cannot enforce the requested pane ratio.
+The Android audio effect APIs are device-dependent. Equalizer, NoiseSuppressor, AcousticEchoCanceler and AutomaticGainControl may be unavailable or reject a session. Effects are attached only to sessions owned by the host process and must be closed when the corresponding audio session ends. MediaSessionManager requires notification-listener access and only exposes apps with active media sessions. Split-screen launch uses the public adjacent-task flag; the operating system may ignore adjacency or refuse the request, and the library cannot enforce the requested pane ratio.
 
 The remaining system-wide and OEM-specific capabilities are not represented as completed merely because their policy models exist. No production-ready claim should be made until host navigation, Shizuku integration, API compatibility, automated tests and a real-device matrix pass.
 
