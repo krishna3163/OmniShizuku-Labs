@@ -37,4 +37,39 @@ class HardwareDiagnosticsTest {
         }
         assertEquals(CapabilityState.UNKNOWN, inventory.stateOf(HardwareCapability.BLUETOOTH))
     }
+
+    @Test fun inventoryIncludesMotionAndEnvironmentSensors() {
+        val expected = setOf(
+            HardwareCapability.ACCELEROMETER,
+            HardwareCapability.GYROSCOPE,
+            HardwareCapability.MAGNETOMETER,
+            HardwareCapability.PROXIMITY,
+            HardwareCapability.LIGHT_SENSOR,
+            HardwareCapability.BAROMETER,
+            HardwareCapability.STEP_COUNTER
+        )
+        assertTrue(HardwareCapability.entries.toSet().containsAll(expected))
+        val inventory = HardwareInventoryScanner.scan { capability ->
+            CapabilityReport(
+                capability,
+                if (capability in expected) CapabilityState.AVAILABLE else CapabilityState.UNAVAILABLE
+            )
+        }
+        assertEquals(expected, inventory.available().intersect(expected))
+    }
+
+    @Test fun summaryCountsAllCapabilityStates() {
+        val inventory = HardwareInventory(listOf(
+            CapabilityReport(HardwareCapability.NFC, CapabilityState.AVAILABLE),
+            CapabilityReport(HardwareCapability.BLUETOOTH, CapabilityState.UNAVAILABLE),
+            CapabilityReport(HardwareCapability.CAMERA, CapabilityState.PERMISSION_REQUIRED),
+            CapabilityReport(HardwareCapability.WIFI, CapabilityState.UNKNOWN)
+        ))
+        val summary = HardwareDiagnostics.summarize(inventory)
+        assertEquals(1, summary.availableCount)
+        assertEquals(1, summary.unavailableCount)
+        assertEquals(1, summary.permissionRequiredCount)
+        assertEquals(1, summary.unknownCount)
+        assertEquals(3, summary.findings.size)
+    }
 }
