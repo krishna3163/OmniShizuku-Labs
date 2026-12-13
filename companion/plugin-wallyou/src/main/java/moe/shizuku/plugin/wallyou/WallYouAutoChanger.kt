@@ -287,7 +287,7 @@ class WallYouAutoChanger(
 
             val parsedUri = Uri.parse(selectedUri)
             val bitmap = if (parsedUri.scheme == "content" || parsedUri.scheme == "file") {
-                applicationContext.contentResolver.openInputStream(parsedUri)?.use(BitmapFactory::decodeStream)
+                applicationContext.contentResolver.openInputStream(parsedUri)?.use { stream -> BitmapFactory.decodeStream(stream) }
             } else {
                 WallpaperManagerHelper.fetchBitmap(applicationContext, selectedUri)
             }
