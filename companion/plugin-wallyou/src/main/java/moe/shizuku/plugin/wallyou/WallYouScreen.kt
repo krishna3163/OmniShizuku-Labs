@@ -91,7 +91,8 @@ private val POPULAR_TAGS = listOf(
 @Composable
 fun WallYouScreen(
     onBack: () -> Unit = {},
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    onOpenCollections: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -237,6 +238,9 @@ fun WallYouScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onOpenCollections) {
+                        Icon(Icons.Outlined.CollectionsBookmark, contentDescription = "Collections")
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Outlined.Settings, contentDescription = "Settings")
                     }
