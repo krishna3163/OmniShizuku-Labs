@@ -689,6 +689,9 @@ private fun WallpaperDetailDialog(
     var blurRadius by remember { mutableFloatStateOf(0f) }
     var grayscale by remember { mutableStateOf(false) }
     var brightness by remember { mutableFloatStateOf(1.0f) }
+    var filterPresets by remember { mutableStateOf(WallYouFilterPresetManager.getPresets(context)) }
+    var showSavePresetDialog by remember { mutableStateOf(false) }
+    var presetName by remember { mutableStateOf("") }
 
     var filteredBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var showApplyChoiceDialog by remember { mutableStateOf(false) }
@@ -1083,6 +1086,41 @@ private fun WallpaperDetailDialog(
                         fontWeight = FontWeight.Bold
                     )
 
+                    Text("Saved presets", style = MaterialTheme.typography.labelLarge)
+                    if (filterPresets.isEmpty()) {
+                        Text(
+                            "Save your favorite filter combinations for one-tap reuse.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(filterPresets, key = { it.id }) { preset ->
+                                FilterChip(
+                                    selected = false,
+                                    onClick = {
+                                        blurRadius = preset.blurRadius
+                                        grayscale = preset.grayscale
+                                        brightness = preset.brightness
+                                    },
+                                    label = { Text(preset.name) }
+                                )
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { showSavePresetDialog = true }) {
+                            Text("Save current preset")
+                        }
+                        if (filterPresets.isNotEmpty()) {
+                            TextButton(onClick = {
+                                val preset = filterPresets.last()
+                                WallYouFilterPresetManager.delete(context, preset.id)
+                                filterPresets = WallYouFilterPresetManager.getPresets(context)
+                            }) { Text("Remove latest") }
+                        }
+                    }
+
                     // Blur slider
                     Column {
                         Row(
@@ -1152,6 +1190,42 @@ private fun WallpaperDetailDialog(
                     Spacer(modifier = Modifier.height(20.dp))
                 }
             }
+        }
+
+        if (showSavePresetDialog) {
+            AlertDialog(
+                onDismissRequest = { showSavePresetDialog = false },
+                title = { Text("Save filter preset") },
+                text = {
+                    OutlinedTextField(
+                        value = presetName,
+                        onValueChange = { presetName = it.take(32) },
+                        label = { Text("Preset name") },
+                        singleLine = true
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            WallYouFilterPresetManager.save(
+                                context,
+                                presetName,
+                                blurRadius,
+                                grayscale,
+                                brightness
+                            )?.let {
+                                filterPresets = WallYouFilterPresetManager.getPresets(context)
+                                presetName = ""
+                                showSavePresetDialog = false
+                            }
+                        },
+                        enabled = presetName.isNotBlank() && filterPresets.size < 20
+                    ) { Text("Save") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showSavePresetDialog = false }) { Text("Cancel") }
+                }
+            )
         }
     }
 }
