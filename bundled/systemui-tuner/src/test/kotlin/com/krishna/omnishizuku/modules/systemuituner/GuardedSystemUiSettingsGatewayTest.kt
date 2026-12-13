@@ -126,7 +126,7 @@ class GuardedSystemUiSettingsGatewayTest {
     }
 
     @Test fun standardImmersiveModeDeletesOnlyThePolicyKey() {
-        val backend = FakeBackend()
+        val backend = FakeBackend().apply { stored = "" }
         val result = GuardedSystemUiSettingsGateway(backend).write(
             SystemUiSetting.IMMERSIVE_POLICY,
             SystemUiSettingValue.ImmersiveMode(SystemUiSettingValue.ImmersiveMode.Mode.STANDARD)
