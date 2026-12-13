@@ -658,6 +658,21 @@ private fun WallpaperGridList(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Add more wallpapers", fontWeight = FontWeight.SemiBold)
                         }
+
+                        // Background queue keeps the original remote wallpaper download
+                        // durable across process death; the adjacent button saves edits.
+                        IconButton(
+                            onClick = {
+                                if (WallYouDownloadQueue.enqueue(context, wallpaper.imgSrc, wallpaper.title)) {
+                                    Toast.makeText(context, "Added to download queue", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, "This wallpaper URL cannot be queued safely", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            enabled = !isDownloading && !isApplying && !isQueueingDownload
+                        ) {
+                            Icon(Icons.Default.PlaylistAdd, contentDescription = "Add original to download queue")
+                        }
                     }
                 }
             }
@@ -759,6 +774,7 @@ private fun WallpaperDetailDialog(
     var isFavorite by remember { mutableStateOf(WallYouFavoritesManager.isFavorite(context, wallpaper.imgSrc)) }
     var rawBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var isDownloading by remember { mutableStateOf(false) }
+    var isQueueingDownload by remember { mutableStateOf(false) }
     var isApplying by remember { mutableStateOf(false) }
 
     // Filter controls
