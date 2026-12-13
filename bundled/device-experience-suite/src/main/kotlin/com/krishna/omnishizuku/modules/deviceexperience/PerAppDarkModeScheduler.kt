@@ -57,7 +57,7 @@ class PerAppDarkModeScheduler(context: Context) {
 
     private fun applyCurrentRule(rule: PerAppDarkModeRule) {
         val minute = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
-        val inWindow = when {
+        val inWindow = rule.enabled && when {
             rule.scheduleStartMinute == null -> rule.enabled
             rule.scheduleStartMinute < rule.scheduleEndMinute!! ->
                 minute >= rule.scheduleStartMinute && minute < rule.scheduleEndMinute
@@ -68,7 +68,7 @@ class PerAppDarkModeScheduler(context: Context) {
     }
 
     private fun scheduleNext(rule: PerAppDarkModeRule) {
-        if (rule.scheduleStartMinute == null) {
+        if (!rule.enabled || rule.scheduleStartMinute == null) {
             alarms.cancel(pendingIntent())
             return
         }
