@@ -1,0 +1,16 @@
+name: Weekly Labs health snapshot
+on:
+  schedule: [{cron: '0 6 * * 1'}]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "Commit: $GITHUB_SHA"
+          echo "Tracked files: $(git ls-files | wc -l)"
+          echo "Workflows: $(find .github/workflows -maxdepth 1 -name '*.yml' | wc -l)"
+          echo "Bundled modules: $(find bundled -mindepth 1 -maxdepth 1 -type d | wc -l)"
+          git status --short
