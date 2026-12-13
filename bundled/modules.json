@@ -24,7 +24,7 @@
       "id": "dolphy-hardware-lab",
       "name": "Dolphy Hardware Lab",
       "gradlePath": ":labs:dolphy-hardware-lab",
-      "status": "clean-room-local-hardware-inventory-and-diagnostics-core-tests-added-platform-probe-pending"
+      "status": "clean-room-local-hardware-inventory-diagnostics-and-android-package-manager-probe-tests-added-device-validation-pending"
     },
     {
       "id": "enforcedoze",
