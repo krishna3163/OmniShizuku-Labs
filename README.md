@@ -77,6 +77,6 @@ No `./gradlew assemble` command is documented until a root Gradle wrapper, setti
 
 Configure branch protection separately: require review and selected status checks, block force pushes, and dismiss stale approvals. Workflow files do not enable branch protection automatically. Review third-party action permissions and pinning before enabling automation on a production branch.
 
-## Licensing
+## Licensing and provenance
 
-The root repository license and every imported module's license must be explicit. A repository-level license does not override upstream module terms. Keep third-party license texts and notices beside the corresponding source.
+First-party Labs code is licensed under GPL-3.0-only, aligning with the OmniShizuku host repository. The root [LICENSE](LICENSE) applies only where no more specific third-party license notice exists; it does **not** relicense imported modules, legacy ZIPs, assets, or copied upstream code. Keep original copyright notices, exact license texts, attribution and NOTICE material. Items with unknown provenance or redistribution terms are not cleared for redistribution. See [docs/LICENSING.md](docs/LICENSING.md) for scope, the Universal Debloater dependency audit and release checklist, and [NOTICE](NOTICE) for attribution.
