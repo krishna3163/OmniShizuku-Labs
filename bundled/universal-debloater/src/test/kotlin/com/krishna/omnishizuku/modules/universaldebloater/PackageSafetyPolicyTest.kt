@@ -40,7 +40,7 @@ class PackageSafetyPolicyTest {
         val backend = FakeBackend(access = DebloaterAccessState.PermissionRequired)
         val gateway = GuardedDebloaterGateway(backend)
         assertEquals(DebloaterAccessState.PermissionRequired, gateway.accessState())
-        assertTrue(gateway.getInstalledApps().isEmpty() || runCatching { gateway.getInstalledApps() }.isFailure)
+        assertTrue(runCatching { gateway.getInstalledApps() }.isFailure)
         assertTrue(gateway.setPackageEnabled("org.example.app", false, true) is DebloaterResult.Failure)
         assertEquals(0, backend.mutations)
     }
@@ -88,7 +88,7 @@ class PackageSafetyPolicyTest {
 
     private class FakeBackend(
         private val access: DebloaterAccessState = DebloaterAccessState.Ready,
-        var apps: List<DebloaterAppInfo> = listOf(app("org.example.app", false))
+        var apps: List<DebloaterAppInfo> = listOf(DebloaterAppInfo("org.example.app", "Example", false, true))
     ) : DebloaterBackend {
         var mutations = 0
         var lastMutation: Pair<String, Boolean>? = null
