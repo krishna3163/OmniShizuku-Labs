@@ -33,6 +33,8 @@ class PackageSafetyPolicyTest {
         assertEquals(PackageRisk.USER_APP, PackageSafetyPolicy.classify(app("org.example.game", false)))
         assertEquals(PackageRisk.SYSTEM_REVIEW, PackageSafetyPolicy.classify(app("org.example.oem", true)))
         assertTrue(PackageSafetyPolicy.canChangeState(app("org.example.game", false)))
+        assertFalse(PackageSafetyPolicy.canChangeState(app("org.example.oem", true)))
+        assertTrue(PackageSafetyPolicy.canChangeState(app("org.example.oem", true), allowSystemPackages = true))
     }
 
     @Test

@@ -18,25 +18,25 @@
       "id": "universal-debloater",
       "name": "Universal Debloater",
       "gradlePath": ":labs:universal-debloater",
-      "status": "native-library-guarded-gateway-build-and-unit-tests-pending-device-validation"
+      "status": "clean-room-native-library-system-package-operations-opt-in-required-host-adapter-pending-device-validation"
     },
     {
       "id": "dolphy-hardware-lab",
       "name": "Dolphy Hardware Lab",
       "gradlePath": ":labs:dolphy-hardware-lab",
-      "status": "library-exists-manifest-and-permission-audit-required"
+      "status": "clean-room-local-hardware-inventory-diagnostics-and-android-package-manager-probe-tests-added-device-validation-pending"
     },
     {
       "id": "enforcedoze",
       "name": "EnforceDoze",
       "gradlePath": ":labs:enforcedoze",
-      "status": "application-to-library-refactor-required"
+      "status": "clean-room-policy-core-and-host-adapter-contract-tests-added-device-validation-pending"
     },
     {
       "id": "shizutools-suite",
       "name": "ShizuTools Suite",
       "gradlePath": ":labs:shizutools-suite",
-      "status": "application-to-library-refactor-required"
+      "status": "clean-room-typed-tool-registry-and-policy-core-tests-added-host-adapters-pending"
     }
   ]
 }
