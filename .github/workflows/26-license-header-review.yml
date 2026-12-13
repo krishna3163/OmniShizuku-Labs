@@ -1,0 +1,20 @@
+name: Source license header review
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  headers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          source=[p for p in Path('bundled').rglob('*') if p.suffix in {'.kt','.java','.py','.js','.ts'}]
+          missing=[]
+          for p in source:
+              head=p.read_text(encoding='utf-8',errors='ignore')[:600].lower()
+              if not any(k in head for k in ('copyright','spdx-license-identifier','licensed under','license')):
+                  missing.append(str(p))
+          print('Review missing/unknown headers:',*missing,sep='\n')
+          print('This is an advisory provenance check, not an automatic license verdict.')
+          PY
