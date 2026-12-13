@@ -1,0 +1,16 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'com.krishna.omnishizuku.modules.template'
+    compileSdk = 37
+
+    defaultConfig {
+        minSdk = 26
+    }
+
+    buildFeatures {
+        buildConfig = false
+    }
+}
