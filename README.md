@@ -2,7 +2,7 @@
 
 Development and verification workspace for features prepared as bundled Android libraries for [OmniShizuku](https://github.com/krishna3163/OmniShizuku).
 
-> **Current limitation:** this is not the OmniShizuku host application. A minimal root Gradle project now builds and tests the isolated SystemUI Tuner and Universal Debloater Android libraries; it does not build a host APK or prove Shizuku behavior on a real device.
+> **Current limitation:** this is not the OmniShizuku host application. A minimal root Gradle project now builds and tests five isolated Android libraries: SystemUI Tuner, Universal Debloater, EnforceDoze, ShizuTools Suite and Dolphy Hardware Lab. It does not build a host APK or prove privileged behavior on a real device.
 
 ## Architecture
 
@@ -34,9 +34,9 @@ The registry in [bundled/modules.json](bundled/modules.json) is authoritative.
 |---|---|
 | SystemUI Tuner | Native UI, typed settings contract and guarded gateway; Android/OEM device validation remains |
 | Universal Debloater | Native library and guarded gateway are implemented; host adapter integration and device validation remain |
-| EnforceDoze | Library conversion; audit services, receivers and background lifecycle |
-| ShizuTools Suite | Library conversion; modularize tools and audit manifest/dependencies |
-| Dolphy Hardware Lab | Clean-room local hardware capability inventory and diagnostics; Android platform probe and hardware tests pending |
+| EnforceDoze | Clean-room policy core and typed host adapter contract; privileged integration and device validation pending |
+| ShizuTools Suite | Clean-room typed tool registry and action policy; host adapters and UI integration pending |
+| Dolphy Hardware Lab | Clean-room local hardware inventory, diagnostics and PackageManager probe; hardware feature tests pending |
 | ShizuCallRecorder | Review upstream source, GPL-3.0 additional terms, minSdk, recording consent/lawfulness and compatibility |
 
 A skeleton, interface, README or passing static check is not proof of a complete feature.
@@ -58,10 +58,10 @@ python3 -m compileall -q scripts
 python3 scripts/validate_labs_store.py
 python3 -m json.tool store.json >/dev/null
 python3 -m json.tool bundled/modules.json >/dev/null
-gradle :labs:systemui-tuner:testDebugUnitTest :labs:systemui-tuner:assembleDebug :labs:universal-debloater:testDebugUnitTest :labs:universal-debloater:assembleDebug
+gradle :labs:systemui-tuner:testDebugUnitTest :labs:systemui-tuner:assembleDebug :labs:universal-debloater:testDebugUnitTest :labs:universal-debloater:assembleDebug :labs:enforcedoze:testDebugUnitTest :labs:enforcedoze:assembleDebug :labs:shizutools-suite:testDebugUnitTest :labs:shizutools-suite:assembleDebug :labs:dolphy-hardware-lab:testDebugUnitTest :labs:dolphy-hardware-lab:assembleDebug
 ```
 
-The root Gradle project includes only the `bundled/systemui-tuner` and `bundled/universal-debloater` libraries; it does not package an application.
+The root Gradle project includes the five native libraries listed above; it does not package an application.
 
 ## Contribution workflow
 
