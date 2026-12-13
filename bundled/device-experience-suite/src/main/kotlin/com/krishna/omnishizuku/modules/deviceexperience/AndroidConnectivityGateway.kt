@@ -16,8 +16,11 @@ sealed interface QuietProfileResult {
  * settings, or changes emergency-service behavior.
  */
 class AndroidConnectivityGateway(context: Context) {
-    private val manager = context.applicationContext.getSystemService(NotificationManager::class.java)
-    @Volatile private var previousFilter: Int? = null
+    private val appContext = context.applicationContext
+    private val manager = appContext.getSystemService(NotificationManager::class.java)
+    private val preferences = appContext.getSharedPreferences("device_experience_connectivity", Context.MODE_PRIVATE)
+    @Volatile private var previousFilter: Int? =
+        preferences.getInt(KEY_PREVIOUS_FILTER, -1).takeIf { it >= 0 }
 
     fun apply(profile: ConnectivityProfile): QuietProfileResult {
         ConnectivityPolicy.validate(profile)?.let { return QuietProfileResult.Failed(it) }
@@ -29,7 +32,10 @@ class AndroidConnectivityGateway(context: Context) {
         }
         return try {
             val previous = manager.currentInterruptionFilter
-            if (previousFilter == null) previousFilter = previous
+            if (previousFilter == null) {
+                previousFilter = previous
+                preferences.edit().putInt(KEY_PREVIOUS_FILTER, previous).apply()
+            }
             manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
             QuietProfileResult.Applied(previous)
         } catch (error: SecurityException) {
@@ -44,9 +50,11 @@ class AndroidConnectivityGateway(context: Context) {
             return QuietProfileResult.NotificationPolicyAccessRequired
         }
         return try {
-            val previous = previousFilter ?: NotificationManager.INTERRUPTION_FILTER_ALL
+            val previous = previousFilter
+                ?: return QuietProfileResult.Applied(manager.currentInterruptionFilter)
             manager.setInterruptionFilter(previous)
             previousFilter = null
+            preferences.edit().remove(KEY_PREVIOUS_FILTER).apply()
             QuietProfileResult.Applied(previous)
         } catch (error: SecurityException) {
             QuietProfileResult.NotificationPolicyAccessRequired
@@ -54,4 +62,6 @@ class AndroidConnectivityGateway(context: Context) {
             QuietProfileResult.Failed(error.message ?: "Unable to restore notification filter.")
         }
     }
+
+    private companion object { const val KEY_PREVIOUS_FILTER = "previous_interruption_filter" }
 }
