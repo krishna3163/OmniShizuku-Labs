@@ -5,7 +5,7 @@ package com.krishna.omnishizuku.modules.universaldebloater
 object UniversalDebloaterModule {
     const val ID = "universal-debloater"
     const val NAME = "Universal Debloater"
-    const val VERSION = "1.1.0"
+    const val VERSION = "1.2.0"
     const val MIN_ANDROID_API = 26
 }
 
@@ -32,17 +32,10 @@ sealed interface DebloaterAccessState {
 interface DebloaterGateway {
     fun accessState(): DebloaterAccessState = DebloaterAccessState.Unconfigured
     fun getInstalledApps(): List<DebloaterAppInfo>
-    fun setPackageEnabled(
-        packageName: String,
-        enabled: Boolean,
-        confirmedByUser: Boolean
-    ): DebloaterResult
+    fun setPackageEnabled(packageName: String, enabled: Boolean, confirmedByUser: Boolean): DebloaterResult
 }
 
-/**
- * Narrow host adapter. Implement this with the host's existing Shizuku service.
- * Every call must re-check service/permission; never expose arbitrary shell commands.
- */
+/** Host adapter must re-check live Shizuku permission and never expose arbitrary shell commands. */
 interface DebloaterBackend {
     fun accessState(): DebloaterAccessState
     fun getInstalledApps(): List<DebloaterAppInfo>
@@ -53,37 +46,23 @@ enum class PackageRisk { PROTECTED, SYSTEM_REVIEW, USER_APP }
 
 object PackageSafetyPolicy {
     private val protectedPackages = setOf(
-        "android",
-        "com.android.systemui",
-        "com.android.settings",
-        "com.android.phone",
-        "com.android.server.telecom",
-        "com.android.providers.settings",
-        "com.android.providers.telephony",
-        "com.android.providers.media",
-        "com.android.providers.downloads",
-        "com.android.packageinstaller",
-        "com.google.android.packageinstaller",
-        "com.android.permissioncontroller",
-        "com.google.android.permissioncontroller",
-        "com.google.android.gms",
-        "com.google.android.gsf"
+        "android", "com.android.systemui", "com.android.settings", "com.android.phone",
+        "com.android.server.telecom", "com.android.providers.settings",
+        "com.android.providers.telephony", "com.android.providers.media",
+        "com.android.providers.downloads", "com.android.packageinstaller",
+        "com.google.android.packageinstaller", "com.android.permissioncontroller",
+        "com.google.android.permissioncontroller", "com.google.android.gms", "com.google.android.gsf"
     )
-
     private val protectedPrefixes = listOf(
-        "com.android.providers.",
-        "com.android.server.",
-        "com.android.permissioncontroller"
+        "com.android.providers.", "com.android.server.", "com.android.permissioncontroller"
     )
-
     private val packagePattern = Regex("^[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+$")
 
     fun isValidPackageName(value: String): Boolean =
         value.length in 3..255 && packagePattern.matches(value)
 
     fun isProtectedPackage(packageName: String): Boolean =
-        !isValidPackageName(packageName) ||
-            packageName in protectedPackages ||
+        !isValidPackageName(packageName) || packageName in protectedPackages ||
             protectedPrefixes.any(packageName::startsWith)
 
     fun classify(app: DebloaterAppInfo): PackageRisk = when {
@@ -100,17 +79,13 @@ object PackageSafetyPolicy {
         }
 }
 
-/**
- * Fail-closed adapter with package revalidation immediately before a state change.
- * The UI must pass confirmedByUser=true only from the positive confirmation action.
- */
+/** Fresh inventory and authorization checks immediately before mutation; current-user scope only. */
 class GuardedDebloaterGateway(
     private val backend: DebloaterBackend,
     private val allowSystemPackages: Boolean = false
 ) : DebloaterGateway {
-    override fun accessState(): DebloaterAccessState = runCatching {
-        backend.accessState()
-    }.getOrDefault(DebloaterAccessState.ServiceUnavailable)
+    override fun accessState(): DebloaterAccessState = runCatching { backend.accessState() }
+        .getOrDefault(DebloaterAccessState.ServiceUnavailable)
 
     override fun getInstalledApps(): List<DebloaterAppInfo> {
         check(accessState() == DebloaterAccessState.Ready) {
@@ -130,27 +105,27 @@ class GuardedDebloaterGateway(
         if (accessState() != DebloaterAccessState.Ready) {
             return DebloaterResult.Failure("Shizuku service or permission is unavailable.")
         }
-        if (!confirmedByUser) {
-            return DebloaterResult.Failure("User confirmation is required.")
-        }
+        if (!confirmedByUser) return DebloaterResult.Failure("User confirmation is required.")
         if (!PackageSafetyPolicy.isValidPackageName(packageName) ||
             PackageSafetyPolicy.isProtectedPackage(packageName)
-        ) {
-            return DebloaterResult.Failure("This Android package is protected.")
-        }
+        ) return DebloaterResult.Failure("This Android package is protected.")
 
         return runCatching {
-            // Re-read the package inventory to avoid acting on stale UI state.
-            val current = backend.getInstalledApps().singleOrNull {
-                it.packageName == packageName
-            } ?: return DebloaterResult.Failure("Package is no longer installed.")
+            val matches = backend.getInstalledApps().filter { it.packageName == packageName }
+            val current = matches.singleOrNull()
+                ?: return DebloaterResult.Failure(
+                    if (matches.isEmpty()) "Package is no longer installed."
+                    else "Package inventory is ambiguous; refresh before retrying."
+                )
             if (!PackageSafetyPolicy.canChangeState(current, allowSystemPackages)) {
-                return DebloaterResult.Failure("This Android package is protected.")
+                return DebloaterResult.Failure("This Android package is protected or requires review.")
             }
             if (current.isEnabled == enabled) {
                 return DebloaterResult.Failure("Package is already in the requested state.")
             }
-            // The backend must re-check Shizuku permission and target-user scope here too.
+            if (accessState() != DebloaterAccessState.Ready) {
+                return DebloaterResult.Failure("Shizuku authorization changed; refresh and retry.")
+            }
             backend.setPackageEnabled(current.packageName, enabled)
         }.getOrElse {
             DebloaterResult.Failure(it.message ?: "Package operation failed.")
