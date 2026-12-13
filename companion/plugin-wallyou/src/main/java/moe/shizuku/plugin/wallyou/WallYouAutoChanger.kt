@@ -20,7 +20,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import net.youapps.wallpaper_apis.RetrofitHelper
 import net.youapps.wallpaper_apis.bi.BingApi
 import net.youapps.wallpaper_apis.im.ImgthApi
 import net.youapps.wallpaper_apis.le.LemmyApi
@@ -79,7 +78,7 @@ object WallYouChangerPrefs {
 
     fun getCacheLimitMb(context: Context): Int =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getInt(KEY_CACHE_LIMIT_MB, 100)
+            .getInt(KEY_CACHE_LIMIT_MB, 100).coerceIn(16, 1_024)
 
     fun setCacheLimitMb(context: Context, mb: Int) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -112,7 +111,7 @@ object WallYouChangerPrefs {
     }
 
     fun getIntervalMinutes(context: Context): Long =
-        prefs(context).getLong(KEY_INTERVAL_MINUTES, 360L)
+        prefs(context).getLong(KEY_INTERVAL_MINUTES, 360L).coerceIn(15L, 43_200L)
 
     fun setIntervalMinutes(context: Context, minutes: Long) {
         prefs(context).edit().putLong(KEY_INTERVAL_MINUTES, minutes.coerceIn(15L, 43_200L)).apply()
