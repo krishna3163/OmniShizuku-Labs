@@ -43,9 +43,35 @@ class DeviceRoutineEngine(context: Context) {
 
     @Synchronized
     fun dispatch(trigger: RoutineTrigger, executor: ActionExecutor): DispatchResult {
+        val matches = readAll().values.filter { it.enabled && it.trigger == trigger && trigger != RoutineTrigger.TIME_WINDOW }
+        return execute(matches, executor)
+    }
+
+    @Synchronized
+    fun dispatchTimeWindow(minuteOfDay: Int, executor: ActionExecutor): DispatchResult {
+        val matches = readAll().values.filter { RoutinePolicy.isTimeWindowActive(it, minuteOfDay) }
+        return execute(matches, executor)
+    }
+
+    /** Returns the next local minute-of-day boundary; the host schedules its alarm for that time. */
+    @Synchronized
+    fun nextTimeWindowBoundary(minuteOfDay: Int): Int? {
+        if (minuteOfDay !in 0..1439) return null
+        return readAll().values.asSequence()
+            .filter { it.enabled && it.trigger == RoutineTrigger.TIME_WINDOW && RoutinePolicy.validate(it) == null }
+            .flatMap { routine ->
+                routine.triggerValue!!.split("-", limit = 2).asSequence().map { value ->
+                    val parts = value.split(":")
+                    parts[0].toInt() * 60 + parts[1].toInt()
+                }
+            }
+            .map { boundary -> boundary to ((boundary - minuteOfDay + 1440) % 1440).let { if (it == 0) 1440 else it } }
+            .minByOrNull { it.second }?.first
+    }
+
+    private fun execute(matches: List<DeviceRoutine>, executor: ActionExecutor): DispatchResult {
         var completed = 0
         var failed = 0
-        val matches = readAll().values.filter { it.enabled && it.trigger == trigger }
         matches.forEach { routine ->
             routine.actions.forEach { action ->
                 if (runCatching { executor.execute(action) }.getOrDefault(false)) completed++ else failed++
@@ -71,7 +97,8 @@ class DeviceRoutineEngine(context: Context) {
                     item.getString("id"),
                     RoutineTrigger.valueOf(item.getString("trigger")),
                     actions,
-                    item.getBoolean("enabled")
+                    item.getBoolean("enabled"),
+                    item.optString("triggerValue").takeIf { it.isNotBlank() }
                 )
                 if (RoutinePolicy.validate(routine) == null) put(routine.id, routine)
             }
@@ -89,6 +116,7 @@ class DeviceRoutineEngine(context: Context) {
                 .put("id", routine.id)
                 .put("trigger", routine.trigger.name)
                 .put("enabled", routine.enabled)
+                .put("triggerValue", routine.triggerValue ?: JSONObject.NULL)
                 .put("actions", actions))
         }
         return array.toString()
