@@ -1,0 +1,12 @@
+name: Runtime code loading policy
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if grep -RInE 'DexClassLoader|PathClassLoader|InMemoryDexClassLoader' bundled --include='*.kt' --include='*.java'; then
+            echo 'Review dynamic code-loading APIs above'; exit 1
+          else echo 'No dynamic DEX loader patterns found'; fi
