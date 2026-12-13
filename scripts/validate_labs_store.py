@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Krishna Kumar
+# SPDX-License-Identifier: GPL-3.0-only
 """Validate OmniShizuku-Labs store.json, rebuild module zips if needed, and refresh GitHub stars with rate-limit backoff."""
 
 from __future__ import annotations
