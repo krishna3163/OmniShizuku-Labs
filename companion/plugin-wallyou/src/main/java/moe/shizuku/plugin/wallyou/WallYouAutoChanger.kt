@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
@@ -35,7 +36,8 @@ import net.youapps.wallpaper_apis.wc.WallpaperCaveApi
 import net.youapps.wallpaper_apis.wh.WallhavenApi
 import net.youapps.wallpaper_apis.wi.WikipediaPotdApi
 import net.youapps.wallpaper_apis.ze.ZedgeApi
-import okhttp3.Request
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -81,7 +83,7 @@ object WallYouChangerPrefs {
 
     fun setCacheLimitMb(context: Context, mb: Int) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putInt(KEY_CACHE_LIMIT_MB, mb).apply()
+            .edit().putInt(KEY_CACHE_LIMIT_MB, mb.coerceIn(16, 1_024)).apply()
     }
 
     // Favorites are owned by WallYouFavoritesManager; keep settings import/export on
@@ -113,7 +115,7 @@ object WallYouChangerPrefs {
         prefs(context).getLong(KEY_INTERVAL_MINUTES, 360L)
 
     fun setIntervalMinutes(context: Context, minutes: Long) {
-        prefs(context).edit().putLong(KEY_INTERVAL_MINUTES, minutes).apply()
+        prefs(context).edit().putLong(KEY_INTERVAL_MINUTES, minutes.coerceIn(15L, 43_200L)).apply()
     }
 
     fun getTargetMode(context: Context): WallpaperTargetMode {
@@ -183,11 +185,13 @@ object WallYouChangerPrefs {
 
     fun getEnabledOnlineSources(context: Context): Set<String> {
         val saved = prefs(context).getStringSet(KEY_ONLINE_SOURCES, null)
-        return saved?.toSet() ?: ALL_ONLINE_SOURCES.toSet()
+        return (saved ?: ALL_ONLINE_SOURCES.toSet()).intersect(ALL_ONLINE_SOURCES.toSet())
     }
 
     fun setEnabledOnlineSources(context: Context, sources: Set<String>) {
-        prefs(context).edit().putStringSet(KEY_ONLINE_SOURCES, sources).apply()
+        prefs(context).edit()
+            .putStringSet(KEY_ONLINE_SOURCES, sources.intersect(ALL_ONLINE_SOURCES.toSet()))
+            .apply()
     }
 
     fun getHistory(context: Context): List<WallpaperHistoryEntry> {
@@ -213,8 +217,9 @@ object WallYouChangerPrefs {
     }
 
     fun recordHistory(context: Context, source: String, url: String) {
+        if (!WallpaperManagerHelper.isSafeRemoteImageUrl(url)) return
         val current = getHistory(context).filterNot { it.url == url }
-        val updated = (listOf(WallpaperHistoryEntry(source, url, System.currentTimeMillis())) + current).take(20)
+        val updated = (listOf(WallpaperHistoryEntry(source.take(80), url, System.currentTimeMillis())) + current).take(50)
         val arr = JSONArray()
         updated.forEach { entry ->
             arr.put(
@@ -266,20 +271,18 @@ class WallYouAutoChanger(
                 return Result.failure()
             }
 
+            val uniqueCandidates = candidates.distinct()
+            if (uniqueCandidates.isEmpty()) return Result.failure()
             val shuffle = WallYouChangerPrefs.isShuffle(applicationContext)
             val lastUri = WallYouChangerPrefs.getLastWallpaperUri(applicationContext)
-            val selectedUri = if (shuffle) {
-                val pool = if (candidates.size > 1 && lastUri != null) {
-                    candidates.filterNot { it == lastUri }.ifEmpty { candidates }
-                } else {
-                    candidates
-                }
-                pool.random()
-            } else {
-                val nextIndex = (WallYouChangerPrefs.getLastIndex(applicationContext) + 1) % candidates.size
-                WallYouChangerPrefs.setLastIndex(applicationContext, nextIndex)
-                candidates[nextIndex]
-            }
+            val nextIndex = (WallYouChangerPrefs.getLastIndex(applicationContext) + 1)
+                .mod(uniqueCandidates.size)
+            val selectedUri = WallYouRotationPolicy.select(
+                candidates = uniqueCandidates,
+                shuffle = shuffle,
+                lastSelected = lastUri,
+                sequentialIndex = nextIndex
+            )
 
             val parsedUri = Uri.parse(selectedUri)
             val bitmap = if (parsedUri.scheme == "content" || parsedUri.scheme == "file") {
@@ -301,6 +304,7 @@ class WallYouAutoChanger(
             }
 
             if (applyResult.isSuccess) {
+                if (!shuffle) WallYouChangerPrefs.setLastIndex(applicationContext, nextIndex)
                 WallYouChangerPrefs.setLastWallpaperUri(applicationContext, selectedUri)
                 WallYouChangerPrefs.setLastChangedTime(applicationContext, System.currentTimeMillis())
                 WallYouChangerPrefs.recordHistory(applicationContext, sourceType.title, selectedUri)
@@ -321,17 +325,24 @@ class WallYouAutoChanger(
             Log.i(TAG, "Skipping online wallpaper change due to network filter: $filter")
             return Result.success()
         }
+
         val enabledSources = WallYouChangerPrefs.getEnabledOnlineSources(applicationContext).toList()
         if (enabledSources.isEmpty()) {
             Log.w(TAG, "No online wallpaper sources are enabled")
-            return Result.success()
+            return Result.failure()
         }
 
-        val chosenSource = enabledSources.random()
+        val recentSource = WallYouChangerPrefs.getHistory(applicationContext).firstOrNull()?.source
+        val sourcePool = if (enabledSources.size > 1 && recentSource != null) {
+            enabledSources.filterNot { it == recentSource }.ifEmpty { enabledSources }
+        } else enabledSources
+        val chosenSource = sourcePool.random()
         val api = when (chosenSource) {
             "Wallhaven" -> WallhavenApi()
             "Unsplash" -> UnsplashApi()
-            "Unsplash Likes" -> UnsplashApi().apply { selectedFilters = mapOf("orientation" to "any", "order_by" to "popular") }
+            "Unsplash Likes" -> UnsplashApi().apply {
+                selectedFilters = mapOf("orientation" to "any", "order_by" to "popular")
+            }
             "Pixabay" -> PixabayApi()
             "Bing" -> BingApi()
             "Reddit" -> RedditApi()
@@ -345,20 +356,31 @@ class WallYouAutoChanger(
             "OWalls" -> OwallsApi()
             "Wikipedia" -> WikipediaPotdApi()
             "Picsum" -> PicsumApi()
-            else -> WallhavenApi()
+            else -> return Result.failure()
         }
 
-        val list = runCatching { api.getWallpapers(1) }.getOrNull().orEmpty()
-        val picked = list.randomOrNull() ?: return Result.retry()
-        val request = Request.Builder().url(picked.imgSrc).build()
-        val bytes = RetrofitHelper.okHttpClient.newCall(request).execute().use { resp ->
-            if (!resp.isSuccessful) null else resp.body?.bytes()
-        } ?: return Result.retry()
+        val historyUrls = WallYouChangerPrefs.getHistory(applicationContext).map { it.url }.toSet()
+        val wallpapers = runCatching {
+            withContext(Dispatchers.IO) { api.getWallpapers(1) }
+        }.onFailure { Log.w(TAG, "Provider $chosenSource failed", it) }
+            .getOrNull().orEmpty()
+            .filter { WallpaperManagerHelper.isSafeRemoteImageUrl(it.imgSrc) }
 
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return Result.retry()
-        val targetMode = WallYouChangerPrefs.getTargetMode(applicationContext)
-        val applyResult = WallpaperManagerHelper.applyWallpaper(applicationContext, bitmap, targetMode)
-        bitmap.recycle()
+        if (wallpapers.isEmpty()) return Result.retry()
+        val freshWallpapers = wallpapers.filterNot { it.imgSrc in historyUrls }
+        val picked = (freshWallpapers.ifEmpty { wallpapers }).randomOrNull() ?: return Result.retry()
+        val bitmap = WallpaperManagerHelper.fetchBitmap(applicationContext, picked.imgSrc)
+            ?: return Result.retry()
+
+        val applyResult = try {
+            WallpaperManagerHelper.applyWallpaper(
+                applicationContext,
+                bitmap,
+                WallYouChangerPrefs.getTargetMode(applicationContext)
+            )
+        } finally {
+            if (!bitmap.isRecycled) bitmap.recycle()
+        }
 
         return if (applyResult.isSuccess) {
             WallYouChangerPrefs.setLastWallpaperUri(applicationContext, picked.imgSrc)
@@ -366,6 +388,7 @@ class WallYouAutoChanger(
             WallYouChangerPrefs.recordHistory(applicationContext, chosenSource, picked.imgSrc)
             Result.success()
         } else {
+            Log.e(TAG, "Failed to apply online wallpaper", applyResult.exceptionOrNull())
             Result.retry()
         }
     }
@@ -471,7 +494,11 @@ class WallYouAutoChanger(
             val request = OneTimeWorkRequestBuilder<WallYouAutoChanger>()
                 .setInputData(workDataOf(KEY_FORCE to true))
                 .build()
-            WorkManager.getInstance(context).enqueue(request)
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "${WORK_NAME}_manual",
+                ExistingWorkPolicy.KEEP,
+                request
+            )
         }
     }
 }
