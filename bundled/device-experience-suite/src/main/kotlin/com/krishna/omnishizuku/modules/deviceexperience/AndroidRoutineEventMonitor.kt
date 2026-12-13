@@ -30,6 +30,7 @@ class AndroidRoutineEventMonitor(
     private val connectivity = appContext.getSystemService(ConnectivityManager::class.java)
     private val audio = appContext.getSystemService(AudioManager::class.java)
     private var started = false
+    @Volatile private var wifiActive = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -45,9 +46,14 @@ class AndroidRoutineEventMonitor(
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !wifiActive) {
+                wifiActive = true
                 onTrigger(RoutineTrigger.WIFI_CONNECTED)
             }
+        }
+
+        override fun onLost(network: Network) {
+            wifiActive = false
         }
     }
 
@@ -82,7 +88,10 @@ class AndroidRoutineEventMonitor(
         val active = connectivity.activeNetwork
         if (active != null && connectivity.getNetworkCapabilities(active)
                 ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-        ) onTrigger(RoutineTrigger.WIFI_CONNECTED)
+        ) {
+            wifiActive = true
+            onTrigger(RoutineTrigger.WIFI_CONNECTED)
+        }
         if (audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.isHeadphoneOutput() }) {
             onTrigger(RoutineTrigger.HEADPHONES_CONNECTED)
         }
@@ -101,6 +110,7 @@ class AndroidRoutineEventMonitor(
         runCatching { connectivity.unregisterNetworkCallback(networkCallback) }
         runCatching { audio.unregisterAudioDeviceCallback(audioCallback) }
         started = false
+        wifiActive = false
     }
 
     private fun AudioDeviceInfo.isHeadphoneOutput(): Boolean = isSink && type in setOf(
