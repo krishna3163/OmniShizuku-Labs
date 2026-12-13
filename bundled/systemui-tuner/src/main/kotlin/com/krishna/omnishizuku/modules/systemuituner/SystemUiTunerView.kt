@@ -43,6 +43,7 @@ class SystemUiTunerView(
         buildImmersive()
         buildAnimations()
         buildDisclaimer()
+        enabledControls.forEach { it.isEnabled = false }
         refresh()
     }
 
@@ -176,10 +177,7 @@ class SystemUiTunerView(
                 "${if (visible) "Show" else "Hide"} ${slot.settingValue.replace('_', ' ')}?",
                 SystemUiSetting.ICON_BLACKLIST,
                 SystemUiSettingValue.HiddenIcons(nextKnown, unknownSlots.toSet())
-            ) {
-                hiddenSlots.clear()
-                hiddenSlots.addAll(nextKnown)
-            }
+            )
         }
         if (unknownSlots.isNotEmpty()) {
             AlertDialog.Builder(context)
@@ -194,8 +192,7 @@ class SystemUiTunerView(
     private fun confirm(
         prompt: String,
         setting: SystemUiSetting,
-        value: SystemUiSettingValue,
-        onApplied: () -> Unit = {}
+        value: SystemUiSettingValue
     ) {
         AlertDialog.Builder(context)
             .setTitle("Confirm system change")
@@ -203,9 +200,7 @@ class SystemUiTunerView(
             .setNegativeButton("Cancel") { _, _ -> refresh() }
             .setPositiveButton("Apply") { _, _ ->
                 runOperation("Applying change…") {
-                    val result = gateway.write(setting, value)
-                    if (result is SystemUiOperationResult.Applied) onApplied()
-                    result
+                    gateway.write(setting, value)
                 }
             }
             .show()
@@ -251,9 +246,19 @@ class SystemUiTunerView(
                 enabledControls.filterIsInstance<CheckBox>().filter {
                     it.text.toString() !in setOf("Show clock seconds", "Show battery percentage")
                 }.forEach { it.isEnabled = iconBlacklistReadable }
+                val animationSummary = listOf(
+                    "window" to results[SystemUiSetting.WINDOW_ANIMATION_SCALE],
+                    "transition" to results[SystemUiSetting.TRANSITION_ANIMATION_SCALE],
+                    "animator" to results[SystemUiSetting.ANIMATOR_DURATION_SCALE]
+                ).joinToString(" · ") { (name, result) ->
+                    val current = (result as? SystemUiReadResult.Success)?.value ?: "unavailable"
+                    "$name: ${current}×"
+                }
+                val immersive = (results[SystemUiSetting.IMMERSIVE_POLICY] as? SystemUiReadResult.Success)
+                    ?.value?.takeUnless { it.isNullOrBlank() } ?: "standard"
                 setStatus(
-                    if (readable == results.size) "Settings loaded · review each change before applying."
-                    else "Some settings are unavailable. Check Shizuku permission and device support."
+                    (if (readable == results.size) "Settings loaded." else "Some settings unavailable.") +
+                        " Current: $animationSummary · immersive: $immersive"
                 )
             }
         }
