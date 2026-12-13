@@ -7,6 +7,7 @@ import android.content.Context
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.provider.Settings
+import android.content.Intent
 
 sealed interface MediaCommandResult {
     data object Sent : MediaCommandResult
@@ -25,6 +26,8 @@ class AndroidMediaSessionGateway(
 ) {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(MediaSessionManager::class.java)
+
+    fun notificationListenerSettingsIntent(): Intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
 
     fun activePackages(): Result<Set<String>> = runCatching {
         if (!hasNotificationAccess()) throw SecurityException("Notification listener access is required.")
