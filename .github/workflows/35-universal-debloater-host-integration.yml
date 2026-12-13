@@ -199,7 +199,7 @@ jobs:
           {
             echo "## Host adapter CI passed"
             echo ""
-            echo "- A concrete host implementation of `DebloaterBackend` was found."
+            echo "- A concrete host implementation of DebloaterBackend was found."
             echo "- Focused host-side adapter tests were found and the configured Gradle test task passed."
             echo "- The host application assemble task passed."
             echo ""
