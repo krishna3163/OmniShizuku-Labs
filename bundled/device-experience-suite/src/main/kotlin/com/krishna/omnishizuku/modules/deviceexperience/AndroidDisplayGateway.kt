@@ -36,7 +36,7 @@ class AndroidDisplayGateway(context: Context) {
                     if (rule.enabled) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO
                 )
             }
-            DisplayApplyResult.Applied(AppColorTokens(0xFF6750A4.toInt(), 100))
+            DisplayApplyResult.Applied(AppColorTokens(0xFFF4C542.toInt(), 100))
         } catch (error: Throwable) {
             DisplayApplyResult.Failed(error.message ?: "Unable to apply host app night mode.")
         }
