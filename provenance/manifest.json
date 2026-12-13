@@ -73,62 +73,113 @@
     {
       "id": "catalog-debloater-host-reference",
       "paths": [],
-      "origin": "External host-repository reference",
+      "origin": "External host-repository reference only; no upstream implementation vendored in Labs",
       "source_url": "https://github.com/krishna3163/OmniShizuku",
-      "upstream_revision": "RECORD_EXACT_COMMIT_BEFORE_RELEASE",
-      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
-      "license": "GPL-3.0-only",
-      "license_text": "Verify host repository licence and notices at pinned revision",
-      "redistribution_status": "review_required",
-      "evidence": "Catalogue reference does not prove all extracted APK contents, databases, firmware, media or assets are first-party.",
+      "upstream_revision": "NOT_PINNED",
+      "copyright_holder": "Verify host repository rights and notices at pinned revision",
+      "license": "UNVERIFIED_FOR_THIS_CATALOGUE_REVISION",
+      "license_text": "NOT_INCLUDED",
+      "redistribution_status": "external_reference_only",
+      "evidence": "Catalogue/reference metadata only. This entry does not grant permission to redistribute host or upstream source, binaries, assets or data.",
       "reviewed_by": "",
       "reviewed_on": "",
-      "notes": "Review source history, dependencies, assets and data files independently before packaging."
+      "notes": "Do not bundle source, APK, artwork, data or release archives without reviewing exact revision, authorship and license."
     },
     {
       "id": "catalog-dolphy-host-reference",
       "paths": [],
-      "origin": "Feature-level inspiration only; new implementation authored in OmniShizuku-Labs",
-      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
-      "upstream_revision": "NO_UPSTREAM_SOURCE_IMPORTED",
-      "copyright_holder": "Krishna Kumar (maintainer attestation pending)",
-      "license": "GPL-3.0-only",
-      "license_text": "LICENSE",
-      "redistribution_status": "review_required",
-      "evidence": "Initial module implementation in this PR is independently authored; no upstream source, binary, artwork or documentation was vendored.",
+      "origin": "External host-repository reference only; no upstream implementation vendored in Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku",
+      "upstream_revision": "NOT_PINNED",
+      "copyright_holder": "Verify host repository rights and notices at pinned revision",
+      "license": "UNVERIFIED_FOR_THIS_CATALOGUE_REVISION",
+      "license_text": "NOT_INCLUDED",
+      "redistribution_status": "external_reference_only",
+      "evidence": "Catalogue/reference metadata only. This entry does not grant permission to redistribute host or upstream source, binaries, assets or data.",
       "reviewed_by": "",
       "reviewed_on": "",
-      "notes": "Feature inspiration does not grant permission to reuse upstream implementation, trademarks, assets, data sets or documentation. Maintainer must attest authorship."
+      "notes": "Do not bundle source, APK, artwork, data or release archives without reviewing exact revision, authorship and license."
     },
     {
       "id": "catalog-enforcedoze-host-reference",
       "paths": [],
-      "origin": "Feature-level inspiration only; new implementation authored in OmniShizuku-Labs",
-      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
-      "upstream_revision": "NO_UPSTREAM_SOURCE_IMPORTED",
-      "copyright_holder": "Krishna Kumar (maintainer attestation pending)",
-      "license": "GPL-3.0-only",
-      "license_text": "LICENSE",
-      "redistribution_status": "review_required",
-      "evidence": "Initial module implementation in this PR is independently authored; no upstream source, binary, artwork or documentation was vendored.",
+      "origin": "External host-repository reference only; no upstream implementation vendored in Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku",
+      "upstream_revision": "NOT_PINNED",
+      "copyright_holder": "Verify host repository rights and notices at pinned revision",
+      "license": "UNVERIFIED_FOR_THIS_CATALOGUE_REVISION",
+      "license_text": "NOT_INCLUDED",
+      "redistribution_status": "external_reference_only",
+      "evidence": "Catalogue/reference metadata only. This entry does not grant permission to redistribute host or upstream source, binaries, assets or data.",
       "reviewed_by": "",
       "reviewed_on": "",
-      "notes": "Feature inspiration does not grant permission to reuse upstream implementation, trademarks, assets, data sets or documentation. Maintainer must attest authorship."
+      "notes": "Do not bundle source, APK, artwork, data or release archives without reviewing exact revision, authorship and license."
     },
     {
       "id": "catalog-shizutools-host-reference",
       "paths": [],
-      "origin": "Feature-level inspiration only; new implementation authored in OmniShizuku-Labs",
+      "origin": "External host-repository reference only; no upstream implementation vendored in Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku",
+      "upstream_revision": "NOT_PINNED",
+      "copyright_holder": "Verify host repository rights and notices at pinned revision",
+      "license": "UNVERIFIED_FOR_THIS_CATALOGUE_REVISION",
+      "license_text": "NOT_INCLUDED",
+      "redistribution_status": "external_reference_only",
+      "evidence": "Catalogue/reference metadata only. This entry does not grant permission to redistribute host or upstream source, binaries, assets or data.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Do not bundle source, APK, artwork, data or release archives without reviewing exact revision, authorship and license."
+    },
+    {
+      "id": "enforcedoze-library",
+      "paths": [
+        "bundled/enforcedoze"
+      ],
+      "origin": "First-party clean-room implementation in OmniShizuku-Labs",
       "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
       "upstream_revision": "NO_UPSTREAM_SOURCE_IMPORTED",
       "copyright_holder": "Krishna Kumar (maintainer attestation pending)",
       "license": "GPL-3.0-only",
       "license_text": "LICENSE",
       "redistribution_status": "review_required",
-      "evidence": "Initial module implementation in this PR is independently authored; no upstream source, binary, artwork or documentation was vendored.",
+      "evidence": "Original Doze policy engine and typed host adapter contract authored in this Labs branch. No upstream source code, snippets, binary, artwork, branding, data set or documentation was intentionally vendored.",
       "reviewed_by": "",
       "reviewed_on": "",
-      "notes": "Feature inspiration does not grant permission to reuse upstream implementation, trademarks, assets, data sets or documentation. Maintainer must attest authorship."
+      "notes": "Feature-level inspiration only. Maintainer must attest authorship; review all dependencies and future assets/data before redistribution."
+    },
+    {
+      "id": "shizutools-suite-library",
+      "paths": [
+        "bundled/shizutools-suite"
+      ],
+      "origin": "First-party clean-room implementation in OmniShizuku-Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
+      "upstream_revision": "NO_UPSTREAM_SOURCE_IMPORTED",
+      "copyright_holder": "Krishna Kumar (maintainer attestation pending)",
+      "license": "GPL-3.0-only",
+      "license_text": "LICENSE",
+      "redistribution_status": "review_required",
+      "evidence": "Original typed tool catalog, action model and validation policy authored in this Labs branch. No upstream source code, snippets, binary, artwork, branding, data set or documentation was intentionally vendored.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Feature-level inspiration only. Maintainer must attest authorship; review all dependencies and future assets/data before redistribution."
+    },
+    {
+      "id": "dolphy-hardware-lab-library",
+      "paths": [
+        "bundled/dolphy-hardware-lab"
+      ],
+      "origin": "First-party clean-room implementation in OmniShizuku-Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
+      "upstream_revision": "NO_UPSTREAM_SOURCE_IMPORTED",
+      "copyright_holder": "Krishna Kumar (maintainer attestation pending)",
+      "license": "GPL-3.0-only",
+      "license_text": "LICENSE",
+      "redistribution_status": "review_required",
+      "evidence": "Original local hardware capability inventory and diagnostics authored in this Labs branch. No upstream source code, snippets, binary, artwork, branding, data set or documentation was intentionally vendored.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Feature-level inspiration only. Maintainer must attest authorship; review all dependencies and future assets/data before redistribution."
     }
   ]
 }
