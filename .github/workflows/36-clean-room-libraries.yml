@@ -1,0 +1,83 @@
+# SPDX-FileCopyrightText: 2026 Krishna Kumar
+# SPDX-License-Identifier: GPL-3.0-only
+name: Clean-room Android libraries
+
+on:
+  pull_request:
+    paths:
+      - "settings.gradle"
+      - "build.gradle"
+      - "gradle.properties"
+      - "bundled/universal-debloater/**"
+      - "bundled/enforcedoze/**"
+      - "bundled/shizutools-suite/**"
+      - "bundled/dolphy-hardware-lab/**"
+      - ".github/workflows/36-clean-room-libraries.yml"
+  push:
+    branches: [main]
+    paths:
+      - "settings.gradle"
+      - "build.gradle"
+      - "gradle.properties"
+      - "bundled/universal-debloater/**"
+      - "bundled/enforcedoze/**"
+      - "bundled/shizutools-suite/**"
+      - "bundled/dolphy-hardware-lab/**"
+      - ".github/workflows/36-clean-room-libraries.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clean-room-libraries:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android 36 SDK
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Compile libraries and run unit tests
+        run: >-
+          gradle --no-daemon
+          :labs:universal-debloater:testDebugUnitTest
+          :labs:universal-debloater:assembleDebug
+          :labs:enforcedoze:testDebugUnitTest
+          :labs:enforcedoze:assembleDebug
+          :labs:shizutools-suite:testDebugUnitTest
+          :labs:shizutools-suite:assembleDebug
+          :labs:dolphy-hardware-lab:testDebugUnitTest
+          :labs:dolphy-hardware-lab:assembleDebug
+
+      - name: Upload JUnit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clean-room-library-junit-results
+          path: |
+            bundled/universal-debloater/build/test-results/testDebugUnitTest/
+            bundled/enforcedoze/build/test-results/testDebugUnitTest/
+            bundled/shizutools-suite/build/test-results/testDebugUnitTest/
+            bundled/dolphy-hardware-lab/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
