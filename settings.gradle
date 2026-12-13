@@ -23,6 +23,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "OmniShizuku-Labs"
-include(":systemui-tuner", ":universal-debloater")
-project(":systemui-tuner").projectDir = file("bundled/systemui-tuner")
-project(":universal-debloater").projectDir = file("bundled/universal-debloater")
+include(":labs:systemui-tuner", ":labs:universal-debloater")
+project(":labs:systemui-tuner").projectDir = file("bundled/systemui-tuner")
+project(":labs:universal-debloater").projectDir = file("bundled/universal-debloater")
