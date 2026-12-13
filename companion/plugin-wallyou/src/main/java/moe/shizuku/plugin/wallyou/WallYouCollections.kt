@@ -280,3 +280,4 @@ fun WallYouCollectionsScreen(onBack: () -> Unit) {
             confirmButton = { TextButton(onClick = { showAddTo = false }) { Text("Close") } }
         )
     }
+}

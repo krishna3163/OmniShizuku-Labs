@@ -1,7 +1,6 @@
 package moe.shizuku.plugin.wallyou
 
 import android.content.Context
-import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -35,6 +34,7 @@ object WallYouBackupManager {
             .put("schemaVersion", VERSION)
             .put("favorites", JSONArray(favorites))
             .put("collections", JSONArray(collections))
+            .put("filterPresets", JSONArray(WallYouFilterPresetManager.exportJson(context)))
             .put("settings", settings)
             .toString()
     }
@@ -68,6 +68,21 @@ object WallYouBackupManager {
                     .put("wallpapers", JSONArray(WallYouFavoritesCodec.encode(wallpapers)))
             }
 
+            val presetsJson = root.getJSONArray("filterPresets").toString()
+            require(presetsJson.length <= 64_000)
+            val presetArray = JSONArray(presetsJson)
+            require(presetArray.length() <= 20)
+            val presetIds = mutableSetOf<String>()
+            val presetNames = mutableSetOf<String>()
+            for (i in 0 until presetArray.length()) {
+                val preset = presetArray.getJSONObject(i)
+                require(preset.getString("id").isNotBlank() && presetIds.add(preset.getString("id")))
+                require(preset.getString("name").isNotBlank() && presetNames.add(preset.getString("name").trim().lowercase()))
+                require(preset.getDouble("blur") in 0.0..25.0)
+                require(preset.getDouble("brightness") in 0.3..1.8)
+                preset.getBoolean("grayscale")
+            }
+
             val settings = root.getJSONObject("settings")
             val interval = settings.getLong("intervalMinutes")
             require(interval in 15L..43_200L)
@@ -86,6 +101,7 @@ object WallYouBackupManager {
             BackupPayload(
                 favorites = WallYouFavoritesCodec.encode(favorites),
                 collections = JSONArray(collections).toString(),
+                filterPresets = presetArray.toString(),
                 enabled = settings.getBoolean("enabled"),
                 intervalMinutes = interval,
                 targetMode = target,
@@ -104,6 +120,8 @@ object WallYouBackupManager {
             .edit().putString("fav_wallpapers_json", parsed.favorites).apply()
         context.getSharedPreferences(COLLECTIONS_PREFS, Context.MODE_PRIVATE)
             .edit().putString("collections_json", parsed.collections).apply()
+        context.getSharedPreferences("wallyou_filter_presets", Context.MODE_PRIVATE)
+            .edit().putString("presets_json", parsed.filterPresets).apply()
         context.getSharedPreferences(CHANGER_PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("enabled", parsed.enabled)
             .putLong("interval_minutes", parsed.intervalMinutes)
@@ -131,6 +149,7 @@ object WallYouBackupManager {
     private data class BackupPayload(
         val favorites: String,
         val collections: String,
+        val filterPresets: String,
         val enabled: Boolean,
         val intervalMinutes: Long,
         val targetMode: WallpaperTargetMode,

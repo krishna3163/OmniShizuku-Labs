@@ -43,6 +43,10 @@ The registry in [bundled/modules.json](bundled/modules.json) is authoritative.
 
 A skeleton, interface, README or passing static check is not proof of a complete feature.
 
+## WallYou roadmap
+
+The post-P0 WallYou P1–P7 scope, implementation status and remaining device acceptance gate are documented in [docs/WALLYOU_P1_P7_ROADMAP.md](docs/WALLYOU_P1_P7_ROADMAP.md).
+
 ## Automated checks
 
 Independent Actions workflows cover Python syntax, JSON validity, Markdown hygiene, YAML lint, GitHub Actions lint, ShellCheck, shell formatting, XML manifests, ZIP integrity, module registry consistency, legacy catalogue consistency, license/NOTICE inventory, secret scanning, dependency inventory, Android library conventions, manifest security review, dynamic-code-loading pattern detection, launcher-component policy, documentation links, large-file guard, OpenSSF Scorecard, CodeQL, stale issues/PRs, weekly health, source inventory, license-header review and release metadata.
