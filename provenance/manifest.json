@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "policy": "No third-party material may be redistributed until its exact origin, rights and licence obligations are verified.",
+  "entries": [
+    {
+      "id": "systemui-tuner-library",
+      "paths": [
+        "bundled/systemui-tuner",
+        "modules/systemui-tuner",
+        "zips/omnishizuku-systemui-tuner.zip"
+      ],
+      "origin": "OmniShizuku-Labs and OmniShizuku host repository",
+      "source_url": "https://github.com/krishna3163/OmniShizuku",
+      "upstream_revision": "RECORD_EXACT_COMMIT_BEFORE_RELEASE",
+      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "license": "GPL-3.0-only",
+      "license_text": "LICENSE and modules/systemui-tuner/LICENSE",
+      "redistribution_status": "review_required",
+      "evidence": "Existing Labs licensing audit records project attribution and GPL-3.0 metadata; exact source lineage and rights-holder attestation remain a release gate.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Do not approve until exact host commit, original authorship and all embedded assets are checked."
+    },
+    {
+      "id": "universal-debloater-library",
+      "paths": [
+        "bundled/universal-debloater"
+      ],
+      "origin": "New implementation in OmniShizuku-Labs; related host project exists",
+      "source_url": "https://github.com/krishna3163/OmniShizuku",
+      "upstream_revision": "RECORD_EXACT_COMMIT_OR_MARK_FIRST_PARTY",
+      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "license": "GPL-3.0-only",
+      "license_text": "LICENSE",
+      "redistribution_status": "review_required",
+      "evidence": "PR #7 patch was reviewed and described as newly authored; maintainer must attest authorship and review bundled database/data separately.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "A database, device list, icon or other data asset may have separate terms."
+    },
+    {
+      "id": "labs-template",
+      "paths": [
+        "bundled/template"
+      ],
+      "origin": "OmniShizuku-Labs template",
+      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
+      "upstream_revision": "RECORD_COMMIT_BEFORE_RELEASE",
+      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "license": "GPL-3.0-only",
+      "license_text": "LICENSE",
+      "redistribution_status": "review_required",
+      "evidence": "First-party template classification requires maintainer confirmation.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Review copied snippets, generated assets and dependency templates before distribution."
+    },
+    {
+      "id": "catalog-shizucallrecorder",
+      "paths": [],
+      "origin": "External catalogue reference only; source and binary are not vendored in Labs",
+      "source_url": "https://github.com/kitsumed/ShizuCallRecorder",
+      "upstream_revision": "NOT_PINNED",
+      "copyright_holder": "kitsumed / upstream contributors; verify upstream notices",
+      "license": "UNVERIFIED_FOR_THIS_CATALOGUE_REVISION",
+      "license_text": "NOT_INCLUDED",
+      "redistribution_status": "external_reference_only",
+      "evidence": "Catalogue points to an external repository; this record grants no permission to mirror, package or redistribute it.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Do not bundle source, APK, artwork or release ZIP without checking exact upstream revision and licence."
+    },
+    {
+      "id": "catalog-debloater-host-reference",
+      "paths": [],
+      "origin": "External host-repository reference",
+      "source_url": "https://github.com/krishna3163/OmniShizuku",
+      "upstream_revision": "RECORD_EXACT_COMMIT_BEFORE_RELEASE",
+      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "license": "GPL-3.0-only",
+      "license_text": "Verify host repository licence and notices at pinned revision",
+      "redistribution_status": "review_required",
+      "evidence": "Catalogue reference does not prove all extracted APK contents, databases, firmware, media or assets are first-party.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Review source history, dependencies, assets and data files independently before packaging."
+    },
+    {
+      "id": "catalog-dolphy-host-reference",
+      "paths": [],
+      "origin": "External host-repository reference",
+      "source_url": "https://github.com/krishna3163/OmniShizuku",
+      "upstream_revision": "RECORD_EXACT_COMMIT_BEFORE_RELEASE",
+      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "license": "GPL-3.0-only",
+      "license_text": "Verify host repository licence and notices at pinned revision",
+      "redistribution_status": "review_required",
+      "evidence": "Catalogue reference does not prove all extracted APK contents, databases, firmware, media or assets are first-party.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Review source history, dependencies, assets and data files independently before packaging."
+    },
+    {
+      "id": "catalog-enforcedoze-host-reference",
+      "paths": [],
+      "origin": "External host-repository reference",
+      "source_url": "https://github.com/krishna3163/OmniShizuku",
+      "upstream_revision": "RECORD_EXACT_COMMIT_BEFORE_RELEASE",
+      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "license": "GPL-3.0-only",
+      "license_text": "Verify host repository licence and notices at pinned revision",
+      "redistribution_status": "review_required",
+      "evidence": "Catalogue reference does not prove all extracted APK contents, databases, firmware, media or assets are first-party.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Review source history, dependencies, assets and data files independently before packaging."
+    },
+    {
+      "id": "catalog-shizutools-host-reference",
+      "paths": [],
+      "origin": "External host-repository reference",
+      "source_url": "https://github.com/krishna3163/OmniShizuku",
+      "upstream_revision": "RECORD_EXACT_COMMIT_BEFORE_RELEASE",
+      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "license": "GPL-3.0-only",
+      "license_text": "Verify host repository licence and notices at pinned revision",
+      "redistribution_status": "review_required",
+      "evidence": "Catalogue reference does not prove all extracted APK contents, databases, firmware, media or assets are first-party.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Review source history, dependencies, assets and data files independently before packaging."
+    }
+  ]
+}

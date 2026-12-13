@@ -1,0 +1,35 @@
+name: Provenance and copyright release gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_mode:
+        description: Run the strict release clearance check
+        type: boolean
+        default: false
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  repository-audit:
+    if: github.event_name != 'release' && github.event.inputs.release_mode != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate provenance manifest
+        run: python3 scripts/check_provenance.py --mode repository
+
+  release-clearance:
+    if: github.event_name == 'release' || github.event.inputs.release_mode == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require explicit rights clearance for every distributable item
+        run: python3 scripts/check_provenance.py --mode release
