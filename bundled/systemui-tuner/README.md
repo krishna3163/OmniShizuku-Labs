@@ -56,7 +56,7 @@ Backend methods are synchronous and are invoked off the main thread. The guarded
 
 ## Tests
 
-Run the host project's Android library unit tests with `:labs:systemui-tuner:testDebugUnitTest`. The Labs repository itself does not currently provide a root Gradle wrapper/build, so a standalone Android compile is not claimed here.
+Run the standalone library checks from the repository root with `gradle :systemui-tuner:testDebugUnitTest :systemui-tuner:assembleDebug`. The repository root Gradle project includes only this feature module; it does not create an application or APK.
 
 ## Compatibility and limitations
 
