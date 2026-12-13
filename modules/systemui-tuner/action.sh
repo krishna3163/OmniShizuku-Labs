@@ -1,6 +1,6 @@
+#!/system/bin/sh
 # SPDX-FileCopyrightText: 2026 OmniShizuku
 # SPDX-License-Identifier: GPL-3.0-only
-#!/system/bin/sh
 # SystemUI Tuner diagnostic summary action (OmniShizuku ADB Module)
 
 echo "Clock seconds: $(settings get secure clock_seconds 2>/dev/null)"
