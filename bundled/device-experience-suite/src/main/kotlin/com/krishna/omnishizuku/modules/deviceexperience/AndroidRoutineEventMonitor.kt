@@ -78,6 +78,13 @@ class AndroidRoutineEventMonitor(
             networkCallback
         )
         audio.registerAudioDeviceCallback(audioCallback, null)
+        val active = connectivity.activeNetwork
+        if (active != null && connectivity.getNetworkCapabilities(active)
+                ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        ) onTrigger(RoutineTrigger.WIFI_CONNECTED)
+        if (audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.isHeadphoneOutput() }) {
+            onTrigger(RoutineTrigger.HEADPHONES_CONNECTED)
+        }
         started = true
     }
 
