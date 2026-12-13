@@ -52,7 +52,7 @@ jobs:
           gradle-version: "8.13"
 
       - name: Compile library and run unit tests
-        run: gradle --no-daemon :systemui-tuner:testDebugUnitTest :systemui-tuner:assembleDebug
+        run: gradle --no-daemon :labs:systemui-tuner:testDebugUnitTest :labs:systemui-tuner:assembleDebug
 
       - name: Upload JUnit results
         if: always()
