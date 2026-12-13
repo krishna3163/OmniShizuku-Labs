@@ -21,7 +21,9 @@ class DeviceExperiencePolicyTest {
     @Test fun connectivityPolicyNeverClaimsToDisableEmergencyServices() {
         assertTrue(ConnectivityPolicy.emergencyServicesAlwaysAllowed())
         assertNotNull(ConnectivityPolicy.validate(ConnectivityProfile(AvailabilityMode.RESTORE_PREVIOUS, true, false)))
+        assertNull(ConnectivityPolicy.validate(ConnectivityProfile(AvailabilityMode.RESTORE_PREVIOUS, false, false)))
         assertNull(ConnectivityPolicy.validate(ConnectivityProfile(AvailabilityMode.QUIET_PROFILE, true, true)))
+        assertNotNull(ConnectivityPolicy.validate(ConnectivityProfile(AvailabilityMode.QUIET_PROFILE, false, true)))
     }
 
     @Test fun audioControlsValidatePackageAndRanges() {
@@ -63,16 +65,30 @@ class DeviceExperiencePolicyTest {
     @Test fun routineActionsAreValidatedAgainstTheirDeclaredType() {
         assertNotNull(RoutinePolicy.validate(DeviceRoutine(
             "brightness", RoutineTrigger.TIME_WINDOW,
-            listOf(RoutineAction(RoutineActionType.SET_BRIGHTNESS, "180")), true
+            listOf(RoutineAction(RoutineActionType.SET_BRIGHTNESS, "180")), true, "08:00-09:00"
         )))
         assertNotNull(RoutinePolicy.validate(DeviceRoutine(
             "dark-mode", RoutineTrigger.TIME_WINDOW,
-            listOf(RoutineAction(RoutineActionType.SET_DARK_MODE, "run-shell")), true
+            listOf(RoutineAction(RoutineActionType.SET_DARK_MODE, "run-shell")), true, "08:00-09:00"
         )))
         assertNull(RoutinePolicy.validate(DeviceRoutine(
             "safe", RoutineTrigger.TIME_WINDOW,
-            listOf(RoutineAction(RoutineActionType.SET_BRIGHTNESS, "75")), true
+            listOf(RoutineAction(RoutineActionType.SET_BRIGHTNESS, "75")), true, "08:00-09:00"
         )))
+    }
+
+    @Test fun timeWindowTriggersValidateAndSupportOvernightRanges() {
+        val overnight = DeviceRoutine(
+            "overnight", RoutineTrigger.TIME_WINDOW,
+            listOf(RoutineAction(RoutineActionType.SET_RINGER_MODE, "VIBRATE")),
+            true, "22:00-06:00"
+        )
+        assertNull(RoutinePolicy.validate(overnight))
+        assertTrue(RoutinePolicy.isTimeWindowActive(overnight, 23 * 60))
+        assertTrue(RoutinePolicy.isTimeWindowActive(overnight, 2 * 60))
+        assertFalse(RoutinePolicy.isTimeWindowActive(overnight, 12 * 60))
+        assertNotNull(RoutinePolicy.validate(overnight.copy(triggerValue = "bad")))
+        assertNotNull(RoutinePolicy.validate(overnight.copy(triggerValue = "08:00-08:00")))
     }
 
     @Test fun controllerRejectsUnavailableAccessWithoutExecuting() {

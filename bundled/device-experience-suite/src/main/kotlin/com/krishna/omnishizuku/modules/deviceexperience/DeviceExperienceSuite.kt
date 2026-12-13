@@ -13,12 +13,12 @@ package com.krishna.omnishizuku.modules.deviceexperience
 object DeviceExperienceSuiteModule {
     const val ID = "device-experience-suite"
     const val NAME = "Device Experience Suite"
-    const val VERSION = "0.1.0"
+    const val VERSION = "0.2.0"
     const val MIN_ANDROID_API = 26
 }
 
 enum class ExperienceArea { DISPLAY, CONNECTIVITY, AUDIO, AUTOMATION, MULTITASKING, MEDIA }
-enum class AccessRequirement { NONE, RUNTIME_PERMISSION, SHIZUKU, ROOT, MEDIA_PROJECTION }
+enum class AccessRequirement { NONE, RUNTIME_PERMISSION, NOTIFICATION_POLICY_ACCESS, NOTIFICATION_LISTENER_ACCESS, SHIZUKU, ROOT, MEDIA_PROJECTION }
 enum class SupportState { AVAILABLE, UNSUPPORTED, PERMISSION_REQUIRED, SERVICE_REQUIRED, UNKNOWN }
 
 data class FeatureDescriptor(
@@ -32,16 +32,16 @@ data class FeatureDescriptor(
 
 object DeviceExperienceCatalog {
     val features = listOf(
-        FeatureDescriptor("material-color-profile", "Material Color Profiles", ExperienceArea.DISPLAY, AccessRequirement.SHIZUKU, true),
-        FeatureDescriptor("per-app-dark-mode", "Per-app Dark Mode", ExperienceArea.DISPLAY, AccessRequirement.SHIZUKU, true),
-        FeatureDescriptor("call-availability-profile", "Connectivity Availability Profile", ExperienceArea.CONNECTIVITY, AccessRequirement.SHIZUKU, true, true),
-        FeatureDescriptor("per-app-audio-route", "Per-app Audio Routing", ExperienceArea.AUDIO, AccessRequirement.SHIZUKU, true),
-        FeatureDescriptor("per-app-volume", "Per-app Volume", ExperienceArea.AUDIO, AccessRequirement.SHIZUKU, true),
+        FeatureDescriptor("material-color-profile", "Material Color Profiles", ExperienceArea.DISPLAY, AccessRequirement.NONE, true),
+        FeatureDescriptor("per-app-dark-mode", "Per-app Dark Mode", ExperienceArea.DISPLAY, AccessRequirement.NONE, true),
+        FeatureDescriptor("call-availability-profile", "Connectivity Availability Profile", ExperienceArea.CONNECTIVITY, AccessRequirement.NOTIFICATION_POLICY_ACCESS, true, true),
+        FeatureDescriptor("per-app-audio-route", "Per-app Audio Routing", ExperienceArea.AUDIO, AccessRequirement.NONE, true),
+        FeatureDescriptor("per-app-volume", "Per-app Volume", ExperienceArea.AUDIO, AccessRequirement.NONE, true),
         FeatureDescriptor("microphone-effects", "Microphone Effects", ExperienceArea.AUDIO, AccessRequirement.RUNTIME_PERMISSION, true),
         FeatureDescriptor("audio-processing", "Audio Processing Profiles", ExperienceArea.AUDIO, AccessRequirement.NONE, true),
         FeatureDescriptor("device-modes", "Modes and Routines", ExperienceArea.AUTOMATION, AccessRequirement.NONE, true),
-        FeatureDescriptor("split-screen-layout", "Freeform Split Layout", ExperienceArea.MULTITASKING, AccessRequirement.SHIZUKU, true),
-        FeatureDescriptor("media-notification-controls", "Media Notification Controls", ExperienceArea.MEDIA, AccessRequirement.RUNTIME_PERMISSION, true)
+        FeatureDescriptor("split-screen-layout", "Freeform Split Layout", ExperienceArea.MULTITASKING, AccessRequirement.NONE, true),
+        FeatureDescriptor("media-notification-controls", "Media Notification Controls", ExperienceArea.MEDIA, AccessRequirement.NOTIFICATION_LISTENER_ACCESS, true)
     )
 }
 
@@ -96,10 +96,15 @@ data class ConnectivityProfile(
  * emergency calls, alter carrier provisioning, or promise that calls become unreachable.
  */
 object ConnectivityPolicy {
-    fun validate(profile: ConnectivityProfile): String? =
-        if (profile.mode == AvailabilityMode.RESTORE_PREVIOUS &&
-            (profile.keepMobileData || profile.silenceNonEmergencyNotifications)
-        ) "Restore mode cannot contain new configuration values." else null
+    fun validate(profile: ConnectivityProfile): String? = when {
+        profile.mode == AvailabilityMode.RESTORE_PREVIOUS &&
+            (profile.keepMobileData || profile.silenceNonEmergencyNotifications) ->
+            "Restore mode cannot contain new configuration values."
+        profile.mode == AvailabilityMode.RESTORE_PREVIOUS -> null
+        !profile.keepMobileData ->
+            "This adapter does not toggle mobile data; keepMobileData must remain true."
+        else -> null
+    }
 
     fun emergencyServicesAlwaysAllowed(): Boolean = true
 }
@@ -148,12 +153,21 @@ data class DeviceRoutine(
     val id: String,
     val trigger: RoutineTrigger,
     val actions: List<RoutineAction>,
-    val enabled: Boolean
+    val enabled: Boolean,
+    val triggerValue: String? = null
 )
 
 object RoutinePolicy {
     fun validate(routine: DeviceRoutine): String? = when {
         routine.id.isBlank() -> "Routine ID is required."
+        routine.trigger == RoutineTrigger.TIME_WINDOW &&
+            (routine.triggerValue == null || !Regex("^(?:[01]\\d|2[0-3]):[0-5]\\d-(?:[01]\\d|2[0-3]):[0-5]\\d$").matches(routine.triggerValue)) ->
+            "Time-window trigger must use HH:mm-HH:mm format."
+        routine.trigger != RoutineTrigger.TIME_WINDOW && routine.triggerValue != null ->
+            "Only time-window triggers may contain a trigger value."
+        routine.trigger == RoutineTrigger.TIME_WINDOW && routine.triggerValue != null &&
+            routine.triggerValue.substringBefore("-") == routine.triggerValue.substringAfter("-") ->
+            "Time-window start and end cannot be equal."
         routine.actions.isEmpty() -> "A routine must contain at least one action."
         routine.actions.size > 12 -> "A routine cannot contain more than 12 actions."
         routine.actions.any { it.value.length > 128 || it.value.contains('\n') } ->
@@ -167,6 +181,21 @@ object RoutinePolicy {
             }
         } -> "Routine action value is not valid for its action type."
         else -> null
+    }
+
+    fun isTimeWindowActive(routine: DeviceRoutine, minuteOfDay: Int): Boolean {
+        if (routine.trigger != RoutineTrigger.TIME_WINDOW || !routine.enabled ||
+            validate(routine) != null || minuteOfDay !in 0..1439
+        ) return false
+        val parts = routine.triggerValue!!.split("-", limit = 2)
+        fun minute(value: String): Int {
+            val time = value.split(":")
+            return time[0].toInt() * 60 + time[1].toInt()
+        }
+        val start = minute(parts[0])
+        val end = minute(parts[1])
+        return if (start < end) minuteOfDay >= start && minuteOfDay < end
+        else minuteOfDay >= start || minuteOfDay < end
     }
 }
 

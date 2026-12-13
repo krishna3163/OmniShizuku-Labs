@@ -37,7 +37,7 @@ The registry in [bundled/modules.json](bundled/modules.json) is authoritative.
 | EnforceDoze | Clean-room policy core and typed host adapter contract; privileged integration and device validation pending |
 | ShizuTools Suite | Clean-room typed tool registry and action policy; host adapters and UI integration pending |
 | Dolphy Hardware Lab | Clean-room local hardware inventory, diagnostics and PackageManager probe; hardware feature tests pending |
-| Device Experience Suite | Clean-room policy core plus host-owned Android Equalizer/NoiseSuppressor/AcousticEchoCanceler/AGC and MediaSession transport adapters; remaining system/OEM adapters, host UI and device validation pending |
+| Device Experience Suite | App-scoped night mode/scheduled dark mode, Material theme tokens, DND quiet profile, host-owned audio routing/volume, PCM software EQ, mic effects, MediaSession controls, typed routine persistence/dispatch and adjacent-task launch; host UI, OS event wiring and device validation pending |
 | ShizuCallRecorder | Review upstream source, GPL-3.0 additional terms, minSdk, recording consent/lawfulness and compatibility |
 
 A skeleton, interface, README or passing static check is not proof of a complete feature.
