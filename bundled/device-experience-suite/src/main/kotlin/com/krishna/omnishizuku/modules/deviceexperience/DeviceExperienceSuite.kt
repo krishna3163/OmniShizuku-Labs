@@ -100,6 +100,7 @@ object ConnectivityPolicy {
         profile.mode == AvailabilityMode.RESTORE_PREVIOUS &&
             (profile.keepMobileData || profile.silenceNonEmergencyNotifications) ->
             "Restore mode cannot contain new configuration values."
+        profile.mode == AvailabilityMode.RESTORE_PREVIOUS -> null
         !profile.keepMobileData ->
             "This adapter does not toggle mobile data; keepMobileData must remain true."
         else -> null
