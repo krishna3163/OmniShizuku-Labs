@@ -5,39 +5,44 @@ SPDX-License-Identifier: GPL-3.0-only
 
 ## Scope
 
-The Device Experience Suite is a first-party Android library with typed feature contracts, validation policies and narrow Android runtime adapters. The named public repositories are behavioral inspiration only; no upstream source, assets, binaries, scripts or UI are imported.
+The Device Experience Suite is a first-party Android library with typed feature contracts, validation policies and Android runtime adapters. The 11 named public repositories are behavioral inspiration only; no upstream source, assets, binaries, scripts or UI are imported.
 
-## Implemented in this milestone
+## Runtime capabilities
 
-| Feature | Implemented behavior | Boundary |
+| Feature category | Implemented behavior | Honest platform boundary |
 |---|---|---|
-| Audio equalizer | Attaches Android Equalizer to a host-owned playback audio session, clamps band levels to device capability and releases the effect handle | Does not process another app's audio; device preamp control is explicitly unsupported |
-| Microphone processing | Attaches available NoiseSuppressor, AcousticEchoCanceler and AutomaticGainControl effects to a host-owned AudioRecord session | Performs a live RECORD_AUDIO permission check; no hidden recording or cross-app microphone processing |
-| Media controls | Discovers active MediaSession packages and sends PLAY, PAUSE, NEXT and PREVIOUS | Requires the host's enabled notification-listener component; no ad/DRM/subscription bypass |
-| Display profiles | Validated Material color profile and per-app dark-mode schedule models | Actual system overlay / force-dark application requires a privileged, version-specific host adapter |
-| Connectivity | Validated quiet/restore preference model with emergency-service invariant | No radio, carrier, call-blocking or emergency-call manipulation |
-| Per-app audio route and volume | Typed, validated intent models | Android does not provide a general public API to route/mix arbitrary third-party app audio; host/OEM support is required |
-| Modes and routines | Bounded typed trigger/action model with per-action validation | Trigger observation, persistence and scheduling remain host integration work |
-| Split-screen | Public adjacent-task launch request for two launchable packages using FLAG_ACTIVITY_LAUNCH_ADJACENT | Android/OEM policy chooses the final arrangement; requested pane ratio cannot be forced through this public API |
+| Material color profiles | Validates and resolves app-local ARGB/saturation tokens for the host's Material theme | Does not recolor Android SystemUI, quick settings or other apps; host UI must consume the returned tokens |
+| Per-app dark mode | Applies night mode to the host app with UiModeManager on Android 12+; persists scheduled start/end rules and schedules daily inexact alarms; recalculates after boot/time/timezone changes | Cannot force-dark arbitrary third-party apps; alarms may be deferred by Android power management |
+| Connectivity / GhostMode-style quieting | Applies Android Priority Do Not Disturb filter and restores the previously observed filter in the same process | This is notification quieting, not call blocking, airplane mode or radio control. Previous filter is in-memory; no guarantee that calls are unreachable or emergency behavior changes |
+| Microphone processing | Attaches available NoiseSuppressor, AcousticEchoCanceler and AutomaticGainControl to a host-owned AudioRecord session after a live RECORD_AUDIO check | Only the host's own recording pipeline; OEM effects may be unavailable |
+| Per-app audio routing | Enumerates output devices and routes a host-owned AudioTrack to speaker, wired, USB or supported Bluetooth output | Android public APIs cannot reroute arbitrary third-party app audio; package must equal host package |
+| Per-app volume | Sets volume on a host-owned AudioTrack | Does not change another package's volume or global system stream volume |
+| Audio DSP / JamesDSP-style processing | Software peaking equalizer and preamp over host-owned interleaved float PCM, plus Android playback Equalizer adapter | No system-wide audio capture/interception; caller must integrate processor in its own playback pipeline |
+| Media controls | Discovers active MediaSession packages and sends PLAY, PAUSE, NEXT and PREVIOUS | Requires host NotificationListenerService access; does not skip ads or bypass DRM, subscriptions or access controls |
+| Modes and routines | Validates, persists and lists bounded typed routines; dispatches matching trigger events through a typed ActionExecutor | Host must supply real OS trigger observations and execute allow-listed actions; no arbitrary scripts or background polling |
+| Split-screen | Requests adjacent-task launch for two installed launchable packages | Android/OEM decides final layout; pane ratio cannot be forced and launch may be denied |
 
 ## Host integration contract
 
 The host application remains responsible for:
-- Shizuku binding and live authorization checks for privileged operations.
-- Declaring and enabling a NotificationListenerService component for media-session discovery.
-- Requesting microphone permission before creating its own AudioRecord session.
-- Supplying only audio session IDs created by its own playback/recording components.
-- Mapping display, connectivity, app-routing and split-screen requests to supported Android APIs or reviewed privileged adapters.
-- OEM/API-level capability checks, explicit consent, lifecycle cleanup and user-visible failure reporting.
+- Navigation, onboarding and user-facing controls.
+- Declaring/enabling a NotificationListenerService and guiding users to notification-listener settings.
+- Guiding users to Notification Policy Access before applying DND quieting.
+- Requesting RECORD_AUDIO before creating its own AudioRecord session.
+- Supplying AudioTrack/AudioRecord objects and PCM buffers owned by the host process.
+- Calling routine dispatch from observed OS events and mapping typed routine actions to explicitly approved host features.
+- Capability checks, error display, lifecycle cleanup and API/OEM compatibility testing.
 
-This library does not execute shell text, Python plugins, downloaded code, arbitrary intents, or remote automation payloads. Unsupported APIs must return an explicit unsupported result rather than silently falling back to shell commands.
+Shizuku is not required for the app-local adapters in this module. If a future privileged implementation is added, it must be a separately reviewed typed adapter with live authorization checks. This library does not execute shell text, Python plugins, downloaded code, arbitrary intents or remote executable payloads.
 
 ## Compatibility and limitations
 
-The Android audio effect APIs are device-dependent. Equalizer, NoiseSuppressor, AcousticEchoCanceler and AutomaticGainControl may be unavailable or reject a session. Effects are attached only to sessions owned by the host process and must be closed when the corresponding audio session ends. MediaSessionManager requires notification-listener access and only exposes apps with active media sessions. Split-screen launch uses the public adjacent-task flag; the operating system may ignore adjacency or refuse the request, and the library cannot enforce the requested pane ratio.
+The module minimum is Android API 26. App night mode requires API 31. Audio routing uses AudioTrack preferred-device support from API 23 and is therefore available at the module's API 26 minimum. Audio effects are device-dependent and must be released when their session ends. MediaSessionManager requires notification-listener access and only exposes active sessions. Scheduled dark-mode alarms use Android's inexact idle scheduling API and can be deferred. Adjacent-task launch and all audio output selection remain subject to system/OEM policy.
 
-The remaining system-wide and OEM-specific capabilities are not represented as completed merely because their policy models exist. No production-ready claim should be made until host navigation, Shizuku integration, API compatibility, automated tests and a real-device matrix pass.
+## Validation status
+
+CI compiles the Android library and runs JVM unit tests. These tests do not prove actual hardware DSP quality, microphone effect availability, Bluetooth routing, DND policy behavior, alarm delivery under Doze, OEM split-screen behavior or host UI integration. A real-device matrix and host-app integration are still required before production-ready status.
 
 ## Provenance and licensing
 
-All implementation in this module is original first-party code under the Labs GPL-3.0-only license. No upstream source code or assets are included. Before any future dependency, algorithm, artwork, or code is introduced, review its exact license and preserve required notices. Feature names in this document describe compatibility goals, not affiliation or endorsement.
+All implementation in this module is original first-party code under the Labs GPL-3.0-only license. No upstream source code or assets are included. Before any future dependency, algorithm, artwork or code is introduced, review its exact license and preserve required notices. Feature names in this document describe compatibility goals, not affiliation or endorsement.
