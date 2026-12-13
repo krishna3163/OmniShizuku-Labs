@@ -1,0 +1,126 @@
+# SPDX-FileCopyrightText: 2026 Krishna Kumar
+# SPDX-License-Identifier: GPL-3.0-only
+name: Companion Plugin APKs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "companion/**"
+      - ".github/workflows/build-companion-apks.yml"
+  pull_request:
+    paths:
+      - "companion/**"
+      - ".github/workflows/build-companion-apks.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-companion-apks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 37 SDK & NDK
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-37" "build-tools;37.0.0" "ndk;29.0.14206865"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: companion-gradle-${{ runner.os }}-${{ hashFiles('companion/gradle/wrapper/gradle-wrapper.properties', 'companion/**/*.gradle*') }}
+          restore-keys: companion-gradle-${{ runner.os }}-
+
+      - name: Decode release keystore when configured
+        id: signing
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$RELEASE_STORE_PASSWORD" ] && [ -n "$RELEASE_KEY_ALIAS" ] && [ -n "$RELEASE_KEY_PASSWORD" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "keystore=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run companion unit tests and assemble APKs
+        working-directory: companion
+        env:
+          RELEASE_KEYSTORE_FILE: ${{ steps.signing.outputs.keystore }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :plugin-core:testDebugUnitTest \
+            :plugin-debloater:testDebugUnitTest :plugin-debloater:assembleDebug \
+            :plugin-enforcedoze:testDebugUnitTest :plugin-enforcedoze:assembleDebug \
+            :plugin-shizutools:testDebugUnitTest :plugin-shizutools:assembleDebug \
+            :plugin-wallyou:testDebugUnitTest :plugin-wallyou:assembleDebug \
+            :dolphy:testDebugUnitTest :dolphy:assembleDebug \
+            --no-daemon
+          if [ -n "$RELEASE_KEYSTORE_FILE" ]; then
+            ./gradlew :plugin-debloater:assembleRelease :plugin-enforcedoze:assembleRelease :plugin-shizutools:assembleRelease :dolphy:assembleRelease --no-daemon
+          fi
+
+      - name: Stage companion APKs with package-matched filenames
+        id: stage
+        working-directory: companion
+        run: |
+          mkdir -p ../dist-apks
+          copy_apk() {
+            local mod="$1" pkg="$2"
+            local rel_apk="$mod/build/outputs/apk/release"
+            local dbg_apk="$mod/build/outputs/apk/debug"
+            local src=""
+            if [ -d "$rel_apk" ]; then
+              src="$(find "$rel_apk" -maxdepth 1 -name '*.apk' ! -name '*-unsigned.apk' | head -n1)"
+            fi
+            if [ -z "$src" ] && [ -d "$dbg_apk" ]; then
+              src="$(find "$dbg_apk" -maxdepth 1 -name '*.apk' | head -n1)"
+            fi
+            if [ -n "$src" ]; then
+              cp "$src" "../dist-apks/${pkg}.apk"
+            fi
+          }
+          copy_apk plugin-debloater com.krishna.omnishizuku.plugin.debloater
+          copy_apk plugin-enforcedoze com.krishna.omnishizuku.plugin.enforcedoze
+          copy_apk plugin-shizutools com.krishna.omnishizuku.plugin.shizutools
+          copy_apk dolphy com.krishna.omnishizuku.plugin.dolphy
+          copy_apk plugin-wallyou com.krishna.omnishizuku.plugin.wallyou
+          ls -la ../dist-apks
+
+      - name: Upload companion APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: companion-plugin-apks
+          path: dist-apks/*.apk
+          if-no-files-found: error
+
+      - name: Attach companion APKs on published release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist-apks/*.apk --clobber

@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: 2026 Krishna Kumar
+// SPDX-License-Identifier: GPL-3.0-only
+subprojects {
+    def applySecurityResolutions = { Strategy ->
+        Strategy.force(
+            'org.bouncycastle:bcprov-jdk18on:1.86',
+            'org.bouncycastle:bcpkix-jdk18on:1.87',
+            'org.bouncycastle:bcutil-jdk18on:1.86',
+            'org.jdom:jdom2:2.0.6.1',
+            'org.bitbucket.b_c:jose4j:0.9.7',
+            'org.apache.commons:commons-lang3:3.21.0',
+            'org.apache.httpcomponents:httpclient:4.5.14',
+            'com.google.guava:guava:33.7.2-jre',
+            'org.json:json:20260814'
+        )
+        Strategy.eachDependency { details ->
+            if (details.requested.group == 'io.netty' &&
+                (details.requested.version == null || details.requested.version.startsWith('4.1.'))) {
+                details.useVersion('4.1.141.Final')
+                details.because('Align Netty 4.1.x artifacts to patched release for CVE remediation')
+            }
+        }
+    }
+    buildscript.configurations.classpath.resolutionStrategy { strategy ->
+        applySecurityResolutions(strategy)
+    }
+    configurations.configureEach {
+        resolutionStrategy { strategy ->
+            applySecurityResolutions(strategy)
+        }
+    }
+    plugins.withId("com.android.base") {
+        android {
+            compileSdk = 37
+            compileSdkMinor = 1
+            buildToolsVersion = "37.0.0"
+            ndkVersion = "29.0.14206865"
+            defaultConfig {
+                minSdk = 26
+                targetSdk = 37
+            }
+            compileOptions {
+                sourceCompatibility = JavaVersion.VERSION_21
+                targetCompatibility = JavaVersion.VERSION_21
+            }
+        }
+    }
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+}
+
+def gitOutput = { List<String> arguments, String fallback ->
+    try {
+        def output = providers.exec {
+            commandLine(['git'] + arguments)
+            workingDir rootDir
+        }.standardOutput.asText.get().trim()
+        output ?: fallback
+    } catch (Exception ignored) {
+        fallback
+    }
+}
+
+def gitCommitCount = gitOutput(['rev-list', '--count', 'HEAD'], '100').toInteger()
+def baseVersionName = providers.gradleProperty("omniVersionName").getOrElse("v3.0.0-labs")
+ext {
+    versionCode = gitCommitCount
+    versionName = "${baseVersionName}"
+}

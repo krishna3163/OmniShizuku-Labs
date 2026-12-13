@@ -20,6 +20,7 @@ Development and verification workspace for features prepared as bundled Android 
 | `bundled/<module-id>/` | Native Android library source |
 | `bundled/modules.json` | Module registry and truthful status |
 | `bundled/template/` | Library starter template |
+| `companion/` | Standalone installable companion APK workspace (`plugin-core`, `plugin-debloater`, `plugin-enforcedoze`, `plugin-shizutools`, `plugin-wallyou`, `dolphy`) |
 | `modules/<id>/`, `zips/` | Legacy ADB module source and ZIP artifacts |
 | `store.json` | Legacy catalogue retained during migration |
 | `scripts/` | Validation and maintenance scripts |
@@ -63,6 +64,15 @@ gradle :labs:systemui-tuner:testDebugUnitTest :labs:systemui-tuner:assembleDebug
 ```
 
 The root Gradle project includes six native libraries; it does not package an application.
+
+### Standalone Companion APKs (`companion/`)
+
+Standalone Android companion APKs extracted from the main `OmniShizuku` repository live under [companion/](companion/settings.gradle) so users can download and install them directly from OmniShizuku's Labs Plugin Store without bundling them into the core host APK. See [companion/NOTICE](companion/NOTICE) and [.github/workflows/build-companion-apks.yml](.github/workflows/build-companion-apks.yml).
+
+```bash
+cd companion
+./gradlew :plugin-core:testDebugUnitTest :plugin-debloater:assembleDebug :plugin-enforcedoze:assembleDebug :plugin-shizutools:assembleDebug :plugin-wallyou:assembleDebug :dolphy:assembleDebug
+```
 
 ## Contribution workflow
 

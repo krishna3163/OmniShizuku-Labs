@@ -1,0 +1,39 @@
+OmniShizuku-Labs Companion Plugin APKs — Third-Party Copyright & License Notices
+
+These standalone companion plugin APKs were extracted from OmniShizuku so users
+can install them optionally directly from the OmniShizuku app. Each module
+preserves its original copyright notices and license terms:
+
+1. Universal Debloater (companion/plugin-debloater/)
+   - Adapted from Universal Android Debloater / UAD-NG
+     https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation
+     Licensed under GNU GPL-3.0 (see companion/plugin-debloater/LICENSE).
+
+2. EnforceDoze (companion/plugin-enforcedoze/)
+   - Adapted from EnforceDoze (https://github.com/Akylas/EnforceDoze) and
+     ForceDoze (https://github.com/theblixguy/ForceDoze).
+     Licensed under GNU GPL-3.0 (see companion/plugin-enforcedoze/LICENSE).
+
+3. ShizuTools Suite (companion/plugin-shizutools/)
+   - Adapted from ShizuTools (https://github.com/legendsayantan/ShizuTools),
+     Copyright (C) legendsayantan. Preserves original @author attributions.
+     Licensed under GNU GPL-3.0 (see companion/plugin-shizutools/LICENSE).
+
+4. Dolphy Hardware Lab (companion/dolphy/)
+   - Adapted from Dolphy-App (https://github.com/unvoiddd/Dolphy-App),
+     Copyright (C) Dolphy-App contributors. Licensed under GNU GPL-3.0
+     (see companion/dolphy/LICENSE.txt).
+   - Third-party IR/asset attributions (Flipper-IRDB CC0-1.0, Wikimedia CC BY-SA 4.0)
+     are preserved verbatim under companion/dolphy/src/main/assets/attributions/
+     and companion/dolphy/src/main/assets/Flipper-IRDB-main/LICENSE.
+
+5. WallYou Companion (companion/plugin-wallyou/)
+   - Companion UI consuming io.github.you-apps:wallpaper-apis (GPL-3.0,
+     https://github.com/you-apps/WallYou) from Maven Central.
+     Licensed under GNU GPL-3.0 (see companion/plugin-wallyou/LICENSE).
+
+6. OmniPluginCore (companion/plugin-core/)
+   - Consumes Shizuku API (dev.rikka.shizuku:api, dev.rikka.shizuku:provider),
+     Copyright (c) 2021 RikkaW, MIT License.
+   - PackageNameValidator adapted from ShizuPlus, Copyright 2026 thejaustin,
+     Apache License 2.0.

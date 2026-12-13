@@ -197,6 +197,24 @@
       "reviewed_by": "",
       "reviewed_on": "",
       "notes": "Host adapters, dependency review, maintainer authorship attestation and device validation remain pending. This entry does not clear the module for release."
+    },
+    {
+      "id": "adb-test-module",
+      "paths": [
+        "modules/adb-test-module",
+        "zips/adb-test-module.zip"
+      ],
+      "origin": "First-party OmniShizuku debug test module moved from OmniShizuku host repository",
+      "source_url": "https://github.com/krishna3163/OmniShizuku",
+      "upstream_revision": "RECORD_EXACT_COMMIT_BEFORE_RELEASE",
+      "copyright_holder": "Krishna Kumar (maintainer attestation pending)",
+      "license": "GPL-3.0-only",
+      "license_text": "LICENSE",
+      "redistribution_status": "review_required",
+      "evidence": "Moved test-modules/adb-test-module from OmniShizuku host repository for WebUI/action/service verification.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Debug test ADB module archive."
     }
   ]
 }

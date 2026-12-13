@@ -1,0 +1,47 @@
+def signingProperties = new Properties()
+def signingPropertiesFile = rootProject.file('signing.properties')
+if (signingPropertiesFile.isFile()) {
+    signingPropertiesFile.withInputStream { signingProperties.load(it) }
+}
+
+def releaseKeystorePath = System.getenv('RELEASE_KEYSTORE_FILE') ?: signingProperties.getProperty('KEYSTORE_FILE')
+def releaseStorePassword = System.getenv('RELEASE_STORE_PASSWORD') ?: signingProperties.getProperty('KEYSTORE_PASSWORD')
+def releaseKeyAlias = System.getenv('RELEASE_KEY_ALIAS') ?: signingProperties.getProperty('KEYSTORE_ALIAS')
+def releaseKeyPassword = System.getenv('RELEASE_KEY_PASSWORD') ?: signingProperties.getProperty('KEYSTORE_ALIAS_PASSWORD')
+
+File releaseKeystore = null
+if (releaseKeystorePath != null && !releaseKeystorePath.isBlank()) {
+    def candidate = new File(releaseKeystorePath)
+    releaseKeystore = (candidate.isAbsolute() ? candidate : rootProject.file(releaseKeystorePath)).canonicalFile
+}
+
+def releaseSigningConfigured = releaseKeystore != null &&
+    releaseKeystore.isFile() &&
+    releaseStorePassword != null && !releaseStorePassword.isBlank() &&
+    releaseKeyAlias != null && !releaseKeyAlias.isBlank() &&
+    releaseKeyPassword != null && !releaseKeyPassword.isBlank()
+
+def androidExtension = project.extensions.getByName('android')
+
+if (releaseSigningConfigured) {
+    androidExtension.signingConfigs.sign.storeFile = releaseKeystore
+    androidExtension.signingConfigs.sign.storePassword = releaseStorePassword
+    androidExtension.signingConfigs.sign.keyAlias = releaseKeyAlias
+    androidExtension.signingConfigs.sign.keyPassword = releaseKeyPassword
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def releaseTasks = taskGraph.allTasks.findAll {
+        it.name.toLowerCase(Locale.ROOT).contains('release')
+    }
+    if (!releaseTasks.isEmpty() && !releaseSigningConfigured) {
+        throw new GradleException(
+            'Release builds require a valid keystore and RELEASE_STORE_PASSWORD, ' +
+                'RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD. Debug builds do not require release signing.'
+        )
+    }
+}
+
+androidExtension.signingConfigs.sign.enableV1Signing = true
+androidExtension.signingConfigs.sign.enableV2Signing = true
+androidExtension.signingConfigs.sign.enableV3Signing = true

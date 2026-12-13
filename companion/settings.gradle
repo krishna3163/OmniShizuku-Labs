@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: 2026 Krishna Kumar
+// SPDX-License-Identifier: GPL-3.0-only
+pluginManagement {
+    repositories {
+        google()
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2")
+        }
+        mavenLocal()
+        mavenCentral()
+        maven { url = uri("https://maven.aliyun.com/repository/public") }
+        gradlePluginPortal()
+    }
+    plugins {
+        id("com.android.application") version "9.5.0-rc01"
+        id("com.android.library") version "9.5.0-rc01"
+        id("com.google.devtools.ksp") version "2.3.12"
+        id("org.jetbrains.kotlin.jvm") version "2.4.21"
+        id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+        id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2")
+        }
+        mavenLocal()
+        mavenCentral()
+        maven { url = uri("https://maven.aliyun.com/repository/public") }
+        maven {
+            url = uri("https://jitpack.io")
+            content {
+                includeGroup("com.github.topjohnwu.libsu")
+            }
+        }
+    }
+}
+
+rootProject.name = "OmniShizuku-Companion-Plugins"
+include ':plugin-core'
+include ':plugin-debloater'
+include ':plugin-enforcedoze'
+include ':plugin-shizutools'
+include ':plugin-wallyou'
+include ':dolphy'

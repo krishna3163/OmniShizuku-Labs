@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+android {
+    namespace = 'moe.shizuku.plugin.enforcedoze'
+
+    defaultConfig {
+        applicationId "com.krishna.omnishizuku.plugin.enforcedoze"
+        versionCode rootProject.ext.versionCode
+        versionName rootProject.ext.versionName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    dependenciesInfo {
+        includeInApk false
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            returnDefaultValues = true
+        }
+    }
+
+    signingConfigs {
+        sign
+    }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.sign
+        }
+    }
+}
+
+apply from: rootProject.file('signing.gradle')
+
+dependencies {
+    implementation project(':plugin-core')
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'androidx.test:core:1.5.0'
+}
