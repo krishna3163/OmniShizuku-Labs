@@ -22,7 +22,7 @@ internal object WallYouSearchHistory {
                 for (index in 0 until array.length().coerceAtMost(MAX_ITEMS)) {
                     val value = array.optString(index, "").trim()
                     if (value.isNotEmpty() && value.length <= MAX_QUERY_LENGTH &&
-                        none { it.equals(value, ignoreCase = true) }
+                        none { existing: String -> existing.equals(value, ignoreCase = true) }
                     ) add(value)
                 }
             }
