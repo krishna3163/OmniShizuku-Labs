@@ -6,7 +6,7 @@
       "id": "systemui-tuner",
       "name": "SystemUI Tuner",
       "gradlePath": ":labs:systemui-tuner",
-      "status": "legacy-source-needs-library-port"
+      "status": "library-contract-ready-host-integration-required"
     },
     {
       "id": "shizucallrecorder",
