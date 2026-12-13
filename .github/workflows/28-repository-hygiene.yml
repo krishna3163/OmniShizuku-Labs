@@ -1,0 +1,16 @@
+name: Repository hygiene
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import subprocess
+          paths=subprocess.check_output(['git','ls-files'],text=True).splitlines()
+          bad=[p for p in paths if '__pycache__/' in p or 'node_modules/' in p or p.endswith(('.pyc','.class'))]
+          if bad: raise SystemExit('Generated files tracked:\n'+'\n'.join(bad))
+          print('Tracked paths checked:',len(paths))
+          PY

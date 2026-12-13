@@ -1,0 +1,16 @@
+name: Bundled source inventory
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          files=[p for p in Path('bundled').rglob('*') if p.is_file()]
+          empty=[str(p) for p in files if p.stat().st_size==0]
+          print('Bundled files:',len(files))
+          if empty: raise SystemExit('Empty files: '+', '.join(empty))
+          PY
