@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 Krishna Kumar
+# SPDX-License-Identifier: GPL-3.0-only
+name: Universal Debloater Android build and unit tests
+
+on:
+  pull_request:
+    paths:
+      - "settings.gradle"
+      - "build.gradle"
+      - "gradle.properties"
+      - "bundled/universal-debloater/**"
+      - ".github/workflows/34-universal-debloater-android-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "settings.gradle"
+      - "build.gradle"
+      - "gradle.properties"
+      - "bundled/universal-debloater/**"
+      - ".github/workflows/34-universal-debloater-android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-library:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android 36 SDK
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Compile library and run unit tests
+        run: gradle --no-daemon :universal-debloater:testDebugUnitTest :universal-debloater:assembleDebug
+
+      - name: Upload JUnit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: universal-debloater-junit-results
+          path: bundled/universal-debloater/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
