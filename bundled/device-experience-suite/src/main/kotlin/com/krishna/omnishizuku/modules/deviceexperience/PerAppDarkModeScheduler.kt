@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import android.app.UiModeManager
 import java.util.Calendar
 
@@ -40,6 +39,10 @@ class PerAppDarkModeScheduler(context: Context) {
     fun clear() {
         prefs.edit().remove(KEY_RULE).commit()
         alarms.cancel(pendingIntent())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            appContext.getSystemService(UiModeManager::class.java)
+                .setApplicationNightMode(UiModeManager.MODE_NIGHT_AUTO)
+        }
     }
 
     internal fun onAlarm() {
