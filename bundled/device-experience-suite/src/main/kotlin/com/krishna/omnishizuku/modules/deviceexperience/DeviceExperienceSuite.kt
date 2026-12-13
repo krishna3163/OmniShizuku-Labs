@@ -96,10 +96,14 @@ data class ConnectivityProfile(
  * emergency calls, alter carrier provisioning, or promise that calls become unreachable.
  */
 object ConnectivityPolicy {
-    fun validate(profile: ConnectivityProfile): String? =
-        if (profile.mode == AvailabilityMode.RESTORE_PREVIOUS &&
-            (profile.keepMobileData || profile.silenceNonEmergencyNotifications)
-        ) "Restore mode cannot contain new configuration values." else null
+    fun validate(profile: ConnectivityProfile): String? = when {
+        profile.mode == AvailabilityMode.RESTORE_PREVIOUS &&
+            (profile.keepMobileData || profile.silenceNonEmergencyNotifications) ->
+            "Restore mode cannot contain new configuration values."
+        !profile.keepMobileData ->
+            "This adapter does not toggle mobile data; keepMobileData must remain true."
+        else -> null
+    }
 
     fun emergencyServicesAlwaysAllowed(): Boolean = true
 }
