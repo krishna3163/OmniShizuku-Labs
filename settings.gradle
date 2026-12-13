@@ -3,8 +3,6 @@
 pluginManagement {
     repositories {
         google()
-        // Google-hosted Maven Central mirror reduces dependency on the rate-limited
-        // repo.maven.apache.org endpoint in CI environments.
         maven {
             url = uri("https://maven-central.storage-download.googleapis.com/maven2")
         }
@@ -24,6 +22,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OmniShizuku-Labs-SystemUI"
-include(":systemui-tuner")
+rootProject.name = "OmniShizuku-Labs"
+include(":systemui-tuner", ":universal-debloater")
 project(":systemui-tuner").projectDir = file("bundled/systemui-tuner")
+project(":universal-debloater").projectDir = file("bundled/universal-debloater")
