@@ -523,12 +523,15 @@ fun MainScaffold(
     fun navigateToSectionRoot(route: String) {
         if (currentRoute == route) return
         vibrate(context)
-        screenNavController.navigate(route) {
-            popUpTo(screenNavController.graph.startDestinationId) {
-                saveState = true
+        val poppedToRoot = screenNavController.popBackStack(route, inclusive = false)
+        if (!poppedToRoot) {
+            screenNavController.navigate(route) {
+                popUpTo(screenNavController.graph.startDestinationId) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
             }
-            launchSingleTop = true
-            restoreState = true
         }
     }
 
@@ -987,11 +990,11 @@ fun MainScaffold(
                         if (currentRoute != "plugin_manager") screenNavController.navigate("plugin_manager") { launchSingleTop = true }
                     },
                     onSettingsClick = { navigateToSectionRoot("settings") },
-                    fabIcon = fabDestination?.icon ?: Icons.Default.Extension,
-                    fabTitle = fabDestination?.title ?: stringResource(R.string.nav_modules),
+                    fabIcon = fabDestination?.icon ?: Icons.Default.Bluetooth,
+                    fabTitle = fabDestination?.title ?: stringResource(R.string.nav_bluetooth),
                     onFabClick = {
                         if (fabDestination == null) {
-                            navigateToSectionRoot("other")
+                            navigateToSectionRoot("bluetooth")
                         } else {
                             openFunctionDestination(fabDestination, screenNavController, context)
                         }
