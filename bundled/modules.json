@@ -43,6 +43,12 @@
       "name": "Device Experience Suite",
       "gradlePath": ":labs:device-experience-suite",
       "status": "app-scoped-android-runtime-adapters-added-night-mode-scheduling-dnd-audio-routing-volume-software-eq-mic-effects-media-controls-routines-split-screen-host-ui-os-event-wiring-and-device-validation-pending"
+    },
+    {
+      "id": "ghost-network-controller",
+      "name": "Ghost Network Controller",
+      "gradlePath": ":labs:ghost-network-controller",
+      "status": "clean-room-core-engine-presets-recovery-scheduling-automation-diagnostics-stats-tests-added-host-ui-and-device-validation-pending"
     }
   ]
 }
