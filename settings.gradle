@@ -29,7 +29,8 @@ include(
     ":labs:enforcedoze",
     ":labs:shizutools-suite",
     ":labs:dolphy-hardware-lab",
-    ":labs:device-experience-suite"
+    ":labs:device-experience-suite",
+    ":labs:ghost-network-controller"
 )
 project(":labs:systemui-tuner").projectDir = file("bundled/systemui-tuner")
 project(":labs:universal-debloater").projectDir = file("bundled/universal-debloater")
@@ -37,3 +38,4 @@ project(":labs:enforcedoze").projectDir = file("bundled/enforcedoze")
 project(":labs:shizutools-suite").projectDir = file("bundled/shizutools-suite")
 project(":labs:dolphy-hardware-lab").projectDir = file("bundled/dolphy-hardware-lab")
 project(":labs:device-experience-suite").projectDir = file("bundled/device-experience-suite")
+project(":labs:ghost-network-controller").projectDir = file("bundled/ghost-network-controller")

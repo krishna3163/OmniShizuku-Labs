@@ -215,6 +215,23 @@
       "reviewed_by": "",
       "reviewed_on": "",
       "notes": "Debug test ADB module archive."
+    },
+    {
+      "id": "ghost-network-controller-library",
+      "paths": [
+        "bundled/ghost-network-controller"
+      ],
+      "origin": "First-party clean-room implementation in OmniShizuku-Labs",
+      "source_url": "https://github.com/krishna3163/OmniShizuku-Labs",
+      "upstream_revision": "FIRST_PARTY_IMPLEMENTATION_REVIEWED_IN_PR",
+      "copyright_holder": "REQUIRES_MAINTAINER_ATTESTATION",
+      "license": "GPL-3.0-only",
+      "license_text": "LICENSE",
+      "redistribution_status": "review_required",
+      "evidence": "Clean-room telephony controller, allowlisted execution engine, presets, snapshot recovery, scheduling, automation, diagnostics, and statistics authored independently for OmniShizuku-Labs. Foxlape/GhostMode (Apache-2.0) was consulted strictly as a feature-level reference; no source code, assets, or class layouts were copied.",
+      "reviewed_by": "",
+      "reviewed_on": "",
+      "notes": "Do not copy third-party source, assets, or OEM databases. Maintainer authorship attestation and real-device telephony validation remain required before release."
     }
   ]
 }
