@@ -64,7 +64,7 @@ object NfcTagAnalyzer {
         } else if(techSimple.contains("IsoDep")) {
             Triple("NFC Type 4 Tag", false, null)
         } else {
-            Triple("�����", false, null)
+            Triple("Метка", false, null)
         }
 
         val (passwordSupported, passwordEnabled) = if(ntag != null) {
@@ -78,25 +78,25 @@ object NfcTagAnalyzer {
             if(ntag != null) {
                 append("NTAG: ${ntag.name}")
             } else {
-                append("��� �����: ����������")
+                append("Тип метки: неизвестно")
             }
 
-            if(isReadOnly == true) append(" � Read-only")
+            if(isReadOnly == true) append(" • Read-only")
             if(passwordSupported == true) {
                 when(passwordEnabled) {
-                    true -> append(" � Password: ��������")
-                    false -> append(" � Password: ���������")
-                    null -> append(" � Password: ����������")
+                    true -> append(" • Password: включено")
+                    false -> append(" • Password: выключено")
+                    null -> append(" • Password: неизвестно")
                 }
             }
-            if(emvDetected) append(" � EMV")
+            if(emvDetected) append(" • EMV")
         }
 
         NfcScanEntity(
             scannedAtMillis = System.currentTimeMillis(),
-            uidHex = uidHex.ifBlank { "�" },
+            uidHex = uidHex.ifBlank { "—" },
             type = type,
-            techListCsv = techListCsv.ifBlank { "�" },
+            techListCsv = techListCsv.ifBlank { "—" },
             writable = writable,
             maxSizeBytes = maxSizeBytes,
             ndefRecordType = ndefRecordType,
@@ -166,7 +166,7 @@ object NfcTagAnalyzer {
         val isoDep = IsoDep.get(tag) ?: return null
         return try {
             isoDep.connect()
-            isoDep.timeout = 5_000
+            isoDep.timeout = if (RootNfcHelper.hasRoot()) RootNfcHelper.isoDepTimeoutMs() else 1200
             val ppse = byteArrayOf(
                 0x00.toByte(), 0xA4.toByte(), 0x04.toByte(), 0x00.toByte(),
                 0x0E.toByte(),
@@ -187,16 +187,16 @@ object NfcTagAnalyzer {
                 val paymentSystem = detectPaymentSystem(aids, appLabels)
 
                 return buildString {
-                    appendLine("���: EMV Contactless")
-                    appendLine("��������: ISO 14443-4")
-                    appendLine("��������� APDU: ��")
-                    appendLine("��������� �������: ${paymentSystem ?: "�� ����������"}")
-                    appendLine("���������� �� �����: ${aids.size}")
-                    appendLine("AID: ${if(aids.isNotEmpty()) aids.joinToString(", ") else "�"}")
+                    appendLine("Тип: EMV Contactless")
+                    appendLine("Стандарт: ISO 14443-4")
+                    appendLine("Поддержка APDU: Да")
+                    appendLine("Платежная система: ${paymentSystem ?: "Не определена"}")
+                    appendLine("Приложений на карте: ${aids.size}")
+                    appendLine("AID: ${if(aids.isNotEmpty()) aids.joinToString(", ") else "—"}")
                     append("PPSE: 2PAY.SYS.DDF01")
                     if(appLabels.isNotEmpty()) {
                         appendLine()
-                        append("����� ����������: ${appLabels.joinToString(", ")}")
+                        append("Метка приложения: ${appLabels.joinToString(", ")}")
                     }
                 }
             }
@@ -215,7 +215,7 @@ object NfcTagAnalyzer {
         if(aidUpper.any { it.startsWith("A000000025") }) return "American Express"
         if(aidUpper.any { it.startsWith("A000000065") }) return "JCB"
         if(aidUpper.any { it.startsWith("A000000333") }) return "UnionPay"
-        if(aidUpper.any { it.startsWith("A000000658") }) return "���"
+        if(aidUpper.any { it.startsWith("A000000658") }) return "Мир"
         if(aidUpper.any { it.startsWith("A000000524") }) return "RuPay"
         if(aidUpper.any { it.startsWith("A000000152") }) return "Discover"
 
@@ -226,7 +226,7 @@ object NfcTagAnalyzer {
             "AMEX" in labelText || "AMERICAN EXPRESS" in labelText -> "American Express"
             "JCB" in labelText -> "JCB"
             "UNIONPAY" in labelText -> "UnionPay"
-            "MIR" in labelText || "���" in labelText -> "���"
+            "MIR" in labelText || "МИР" in labelText -> "Мир"
             "RUPAY" in labelText -> "RuPay"
             "DISCOVER" in labelText -> "Discover"
             else -> null

@@ -188,6 +188,12 @@
             android:label="HID Keyboard"
             android:theme="@style/Theme.Dolphy" />
 
+        <activity
+            android:name=".UsbIrDialogActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".nfc.NfcType4HostApduService"
             android:description="@string/app_name"
