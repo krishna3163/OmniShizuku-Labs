@@ -59,6 +59,10 @@ android {
         abortOnError false
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     signingConfigs {
         sign
     }

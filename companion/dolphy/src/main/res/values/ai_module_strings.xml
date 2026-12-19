@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Extracted verbatim from dolphy-enhanced app/src/main/res/values/strings.xml (GPL-3.0) -->
+<resources>
+    <string name="ai_title">AI module generator</string>
+    <string name="ai_intro">Describe a module and let an OpenAI-compatible model write the plugin scaffold. You review the code before it is installed.</string>
+    <string name="ai_provider">Provider</string>
+    <string name="ai_base_url">Base URL</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_api_key">API key</string>
+    <string name="ai_save">Save provider</string>
+    <string name="ai_key_note">The key is stored locally in this app\'s preferences and sent only to the endpoint above.</string>
+    <string name="ai_prompt_hint">What should the module do?</string>
+    <string name="ai_generate">Generate</string>
+    <string name="ai_generating">Generating…</string>
+    <string name="ai_review">Review before installing</string>
+    <string name="ai_install">Install plugin</string>
+    <string name="ai_installed">Installed: %1$s</string>
+    <string name="ai_saved">Provider saved</string>
+</resources>

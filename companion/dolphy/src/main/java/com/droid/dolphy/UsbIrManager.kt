@@ -13,11 +13,78 @@ import android.hardware.usb.UsbEndpoint
 import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import java.util.PriorityQueue
-import kotlin.math.roundToInt
+import java.util.concurrent.Executors
+
+/** User-visible problem with the external USB IR adapter. */
+sealed class UsbIrProblem {
+    abstract val vendorId: Int
+    abstract val productId: Int
+
+    data class PermissionDenied(
+        override val vendorId: Int,
+        override val productId: Int
+    ) : UsbIrProblem()
+
+    data class InitFailed(
+        override val vendorId: Int,
+        override val productId: Int,
+        val detail: String
+    ) : UsbIrProblem()
+
+    data class Unsupported(
+        override val vendorId: Int,
+        override val productId: Int,
+        val label: String
+    ) : UsbIrProblem()
+}
+
+/**
+ * Small state machine around Android's USB permission dialog.
+ *
+ * - asks at most once per device until the user taps Retry or plugs the dongle again;
+ * - keeps a denial so onResume does not reopen the dialog in a loop;
+ * - forgets everything when the device is detached.
+ */
+internal class UsbPermissionGate {
+    private var inFlight: Int? = null
+    private var denied: Int? = null
+
+    fun shouldRequest(deviceId: Int, hasPermission: Boolean): Boolean {
+        if (hasPermission) return false
+        if (inFlight == deviceId || denied == deviceId) return false
+        inFlight = deviceId
+        return true
+    }
+
+    fun onResult(deviceId: Int, granted: Boolean) {
+        if (inFlight == deviceId) inFlight = null
+        if (granted) {
+            if (denied == deviceId) denied = null
+        } else {
+            denied = deviceId
+        }
+    }
+
+    fun onAttach(deviceId: Int) {
+        if (inFlight == deviceId) inFlight = null
+        if (denied == deviceId) denied = null
+    }
+
+    fun onDetach(deviceId: Int) {
+        if (inFlight == deviceId) inFlight = null
+        if (denied == deviceId) denied = null
+    }
+
+    fun reset() {
+        inFlight = null
+        denied = null
+    }
+}
 
 object UsbIrManager {
     private const val TAG = "UsbIrManager"
@@ -30,11 +97,15 @@ object UsbIrManager {
     private val SUPPORTED_DONGLES = mapOf(
         (0x10C4 to 0x8468) to DongleProfile("ZaZa Remote / Tiqiaa / Tview", "legacy_bulk_st"),
         (0x045E to 0x8468) to DongleProfile("ZaZa Remote / Tiqiaa / Tview", "legacy_bulk_st"),
+        (0x045C to 0x0130) to DongleProfile("ElkSmart D552/D226", "elksmart_bulk"),
         (0x045C to 0x0131) to DongleProfile("ElkSmart D552/D226", "elksmart_bulk"),
         (0x045C to 0x0132) to DongleProfile("ElkSmart D552/D226", "elksmart_bulk"),
+        (0x045C to 0x0133) to DongleProfile("ElkSmart D552/D226", "elksmart_bulk"),
         (0x045C to 0x0134) to DongleProfile("Ocrustar / ElkSmart", "elksmart_bulk"),
         (0x045C to 0x014A) to DongleProfile("ElkSmart D552/D226", "elksmart_bulk"),
         (0x045C to 0x0184) to DongleProfile("ElkSmart D552/D226", "elksmart_bulk"),
+        (0x045C to 0x0189) to DongleProfile("ElkSmart D552/D226", "elksmart_bulk"),
+        (0x045C to 0x018F) to DongleProfile("ElkSmart D552/D226", "elksmart_bulk"),
         (0x045C to 0x0195) to DongleProfile("ElkSmart D552/D226", "elksmart_bulk"),
         (0x045C to 0x02AA) to DongleProfile("ElkSmart Old Model", "elksmart_bulk")
     )
@@ -42,7 +113,12 @@ object UsbIrManager {
     private var appContext: Context? = null
     private var usbManager: UsbManager? = null
     private var prefs: SharedPreferences? = null
+    private val permissionGate = UsbPermissionGate()
+    private val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "UsbIrManager").apply { isDaemon = true }
+    }
 
+    @Volatile
     private var activeDevice: UsbDevice? = null
     private var activeConnection: UsbDeviceConnection? = null
     private var activeInterface: UsbInterface? = null
@@ -50,8 +126,11 @@ object UsbIrManager {
     private var inEndpoint: UsbEndpoint? = null
     private var activeProfile: DongleProfile? = null
 
-    private val legacyEncoder = LegacyBulkStEncoder()
-    private val elkSmartEncoder = ElkSmartBulkEncoder()
+    private var legacyEncoder = LegacyBulkStEncoder()
+    private var elkSmartEncoder = ElkSmartBulkEncoder()
+
+    @Volatile
+    private var failedDeviceId: Int? = null
 
     private val _isConnected = MutableStateFlow(false)
     val isConnected: StateFlow<Boolean> = _isConnected
@@ -62,43 +141,83 @@ object UsbIrManager {
     private val _showPopup = MutableStateFlow(false)
     val showPopup: StateFlow<Boolean> = _showPopup
 
+    private val _problem = MutableStateFlow<UsbIrProblem?>(null)
+    val problem: StateFlow<UsbIrProblem?> = _problem
+
     private var isInitialized = false
+
+    private fun deviceExtra(intent: Intent): UsbDevice? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+    } else {
+        @Suppress("DEPRECATION")
+        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
+    }
+
+    private fun hex(id: Int): String = "0x" + Integer.toHexString(id).uppercase()
+
+    /** Stores the problem and opens the dialog activity once per new problem. */
+    private fun publishProblem(problem: UsbIrProblem) {
+        val current = _problem.value
+        _problem.value = problem
+        if (current == problem) return
+        val app = appContext ?: return
+        Handler(Looper.getMainLooper()).post {
+            if (_problem.value != problem) return@post
+            runCatching {
+                app.startActivity(UsbIrDialogActivity.intentFor(app, problem))
+            }.onFailure { Log.w(TAG, "Could not show USB IR dialog", it) }
+        }
+    }
 
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
-                    val device = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
-                    }
-                    if (device != null && isSupported(device)) {
+                    val device = deviceExtra(intent) ?: return
+                    if (isSupported(device)) {
+                        failedDeviceId = null
+                        permissionGate.onAttach(device.deviceId)
                         checkDevice(device)
+                    } else {
+                        val label = unsupportedAdapterLabel(device)
+                        Log.i(
+                            TAG,
+                            "USB device attached but not a supported IR adapter: vid=${hex(device.vendorId)} pid=${hex(device.productId)}" +
+                                (label?.let { " class=$it" } ?: "")
+                        )
+                        if (label != null) {
+                            publishProblem(UsbIrProblem.Unsupported(device.vendorId, device.productId, label))
+                        }
                     }
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
-                    val device = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
+                    val device = deviceExtra(intent) ?: return
+                    permissionGate.onDetach(device.deviceId)
+                    if (failedDeviceId == device.deviceId) failedDeviceId = null
+                    val current = _problem.value
+                    if (current != null && current.vendorId == device.vendorId && current.productId == device.productId) {
+                        _problem.value = null
                     }
-                    if (device != null && device.deviceName == activeDevice?.deviceName) {
+                    if (device.deviceName == activeDevice?.deviceName) {
                         releaseUsb()
                     }
                 }
                 ACTION_USB_PERMISSION -> {
-                    val device = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
-                    }
+                    val device = deviceExtra(intent) ?: return
                     val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
-                    if (device != null && granted) {
-                        openDevice(device)
+                    permissionGate.onResult(device.deviceId, granted)
+                    if (granted) {
+                        Log.i(TAG, "USB permission granted for vid=${hex(device.vendorId)} pid=${hex(device.productId)}")
+                        if (isSupported(device)) {
+                            failedDeviceId = null
+                            _problem.value = null
+                            scheduleOpen(device)
+                        }
+                    } else {
+                        Log.w(TAG, "USB permission denied for vid=${hex(device.vendorId)} pid=${hex(device.productId)}")
+                        if (isSupported(device)) {
+                            publishProblem(UsbIrProblem.PermissionDenied(device.vendorId, device.productId))
+                        }
                     }
                 }
             }
@@ -117,7 +236,11 @@ object UsbIrManager {
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
             addAction(ACTION_USB_PERMISSION)
         }
-        androidx.core.content.ContextCompat.registerReceiver(app, usbReceiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            app.registerReceiver(usbReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            app.registerReceiver(usbReceiver, filter)
+        }
 
         isInitialized = true
         scanDevices()
@@ -127,15 +250,31 @@ object UsbIrManager {
         val manager = usbManager ?: return
         val deviceList = manager.deviceList ?: return
         for (device in deviceList.values) {
-            if (isSupported(device)) {
-                checkDevice(device)
-                return
-            }
+            if (!isSupported(device)) continue
+            if (_isConnected.value && activeDevice?.deviceId == device.deviceId) return
+            if (failedDeviceId == device.deviceId && manager.hasPermission(device)) continue
+            checkDevice(device)
+            return
         }
     }
 
+    internal fun isSupportedId(vendorId: Int, productId: Int): Boolean {
+        return SUPPORTED_DONGLES.containsKey(vendorId to productId)
+    }
+
     fun isSupported(device: UsbDevice): Boolean {
-        return SUPPORTED_DONGLES.containsKey(device.vendorId to device.productId)
+        return isSupportedId(device.vendorId, device.productId)
+    }
+
+    /** Returns a short chip/class label for a device we cannot drive, or null. */
+    internal fun unsupportedAdapterLabel(device: UsbDevice): String? {
+        usbSerialBridgeName(device.vendorId, device.productId)?.let { return it }
+        val interfaces = (0 until device.interfaceCount).map { index ->
+            val intf = device.getInterface(index)
+            Triple(intf.interfaceClass, intf.interfaceSubclass, intf.interfaceProtocol)
+        }
+        if (isVendorDefinedHid(interfaces)) return "HID"
+        return null
     }
 
     fun dismissPopup(dontShowAgain: Boolean = false) {
@@ -145,11 +284,23 @@ object UsbIrManager {
         _showPopup.value = false
     }
 
+    fun dismissProblem() {
+        _problem.value = null
+    }
+
+    /** Retry after a denied permission or a failed initialization. */
+    fun retryConnection() {
+        _problem.value = null
+        failedDeviceId = null
+        permissionGate.reset()
+        scanDevices()
+    }
+
     private fun checkDevice(device: UsbDevice) {
         val manager = usbManager ?: return
         if (manager.hasPermission(device)) {
-            openDevice(device)
-        } else {
+            scheduleOpen(device)
+        } else if (permissionGate.shouldRequest(device.deviceId, false)) {
             requestPermission(device)
         }
     }
@@ -166,7 +317,32 @@ object UsbIrManager {
             PendingIntent.FLAG_UPDATE_CURRENT
         }
         val pi = PendingIntent.getBroadcast(context, 0, intent, flags)
-        manager.requestPermission(device, pi)
+        try {
+            manager.requestPermission(device, pi)
+            Log.i(TAG, "Requesting USB permission for vid=${hex(device.vendorId)} pid=${hex(device.productId)}")
+        } catch (e: Exception) {
+            Log.e(TAG, "USB permission request failed", e)
+            permissionGate.onResult(device.deviceId, false)
+            publishProblem(
+                UsbIrProblem.InitFailed(
+                    device.vendorId,
+                    device.productId,
+                    "Android could not show the USB permission dialog"
+                )
+            )
+        }
+    }
+
+    private fun scheduleOpen(device: UsbDevice) {
+        if (_isConnected.value && activeDevice?.deviceId == device.deviceId) return
+        ioExecutor.execute {
+            try {
+                openDevice(device)
+            } catch (e: Exception) {
+                Log.e(TAG, "USB IR open crashed", e)
+                publishOpenFailure(device, "Unexpected USB error: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
     }
 
     @Synchronized
@@ -174,64 +350,135 @@ object UsbIrManager {
         val manager = usbManager ?: return
         val profile = SUPPORTED_DONGLES[device.vendorId to device.productId] ?: return
 
-        if (_isConnected.value && activeConnection != null) {
-            if (activeDevice?.deviceName == device.deviceName) return
+        if (!manager.hasPermission(device)) {
+            permissionGate.onResult(device.deviceId, false)
+            publishProblem(UsbIrProblem.PermissionDenied(device.vendorId, device.productId))
+            return
+        }
+
+        // Release any previous session before claiming a new device.
+        if (activeDevice != null) {
+            if (activeDevice?.deviceId == device.deviceId && _isConnected.value) return
             releaseUsb()
         }
 
-        var chosenInterface: UsbInterface? = null
-        var chosenOut: UsbEndpoint? = null
-        var chosenIn: UsbEndpoint? = null
+        val candidates = buildEndpointCandidates(device)
+        if (candidates.isEmpty()) {
+            publishOpenFailure(device, "No bulk or interrupt IN/OUT endpoint pair")
+            return
+        }
 
-        for (i in 0 until device.interfaceCount) {
-            val intf = device.getInterface(i)
-            val pair = findEndpointPair(intf)
-            if (pair != null) {
-                chosenInterface = intf
-                chosenOut = pair.first
-                chosenIn = pair.second
-                break
+        val conn = manager.openDevice(device)
+        if (conn == null) {
+            publishOpenFailure(device, "Android could not open the USB device")
+            return
+        }
+
+        var lastFailure = "The dongle did not answer the handshake"
+        try {
+            for (candidate in candidates) {
+                val intf = device.getInterface(candidate.interfaceIndex)
+                val outEp = findEndpoint(intf, candidate.outNumber, UsbConstants.USB_DIR_OUT) ?: continue
+                val inEp = findEndpoint(intf, candidate.inNumber, UsbConstants.USB_DIR_IN) ?: continue
+                if (!conn.claimInterface(intf, true)) {
+                    lastFailure = "Could not claim the USB interface"
+                    continue
+                }
+                val legacy = LegacyBulkStEncoder()
+                val elk = ElkSmartBulkEncoder()
+                val handshakeOk = if (profile.encoderType == "elksmart_bulk") {
+                    elk.openHandshake(conn, inEp, outEp, device.productId)
+                } else {
+                    legacy.openHandshake(conn, inEp, outEp)
+                }
+                if (!handshakeOk) {
+                    lastFailure = "The dongle did not answer the handshake"
+                    try { conn.releaseInterface(intf) } catch (_: Exception) {}
+                    Log.w(
+                        TAG,
+                        "Handshake failed on interface ${candidate.interfaceIndex} " +
+                            "(OUT ${hex(outEp.address)} IN ${hex(inEp.address)}) for ${hex(device.vendorId)}:${hex(device.productId)}"
+                    )
+                    continue
+                }
+
+                activeDevice = device
+                activeConnection = conn
+                activeInterface = intf
+                outEndpoint = outEp
+                inEndpoint = inEp
+                activeProfile = profile
+                legacyEncoder = legacy
+                elkSmartEncoder = elk
+                failedDeviceId = null
+                _problem.value = null
+                _isConnected.value = true
+                _connectedDeviceName.value = profile.name
+
+                val dontShow = prefs?.getBoolean(PREF_DONT_SHOW_POPUP, false) ?: false
+                if (!dontShow) {
+                    _showPopup.value = true
+                }
+                Log.i(
+                    TAG,
+                    "USB IR module connected: ${profile.name} (vid=${hex(device.vendorId)} pid=${hex(device.productId)}, " +
+                        "interface=${candidate.interfaceIndex}, OUT=${hex(outEp.address)}, IN=${hex(inEp.address)})"
+                )
+                return
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error opening USB IR device", e)
+            lastFailure = e.message ?: "USB error"
+        }
+
+        try { conn.close() } catch (_: Exception) {}
+        publishOpenFailure(device, lastFailure)
+    }
+
+    private fun publishOpenFailure(device: UsbDevice, detail: String) {
+        Log.w(
+            TAG,
+            "USB IR open failed for vid=${hex(device.vendorId)} pid=${hex(device.productId)}: $detail"
+        )
+        val stillAttached = usbManager?.deviceList?.values?.any { it.deviceId == device.deviceId } == true
+        if (stillAttached) {
+            failedDeviceId = device.deviceId
+            publishProblem(UsbIrProblem.InitFailed(device.vendorId, device.productId, detail))
+        }
+    }
+
+    private fun buildEndpointCandidates(device: UsbDevice): List<EndpointCandidate> {
+        val infos = (0 until device.interfaceCount).map { index ->
+            val intf = device.getInterface(index)
+            val bulkOut = mutableListOf<Int>()
+            val bulkIn = mutableListOf<Int>()
+            val interruptOut = mutableListOf<Int>()
+            val interruptIn = mutableListOf<Int>()
+            for (i in 0 until intf.endpointCount) {
+                val ep = intf.getEndpoint(i)
+                val num = ep.address and 0x0F
+                when (ep.type) {
+                    UsbConstants.USB_ENDPOINT_XFER_BULK -> {
+                        if (ep.direction == UsbConstants.USB_DIR_OUT) bulkOut.add(num) else bulkIn.add(num)
+                    }
+                    UsbConstants.USB_ENDPOINT_XFER_INT -> {
+                        if (ep.direction == UsbConstants.USB_DIR_OUT) interruptOut.add(num) else interruptIn.add(num)
+                    }
+                }
+            }
+            InterfaceEndpointInfo(index, bulkOut, bulkIn, interruptOut, interruptIn)
+        }
+        return rankEndpointCandidates(infos)
+    }
+
+    private fun findEndpoint(intf: UsbInterface, number: Int, direction: Int): UsbEndpoint? {
+        for (i in 0 until intf.endpointCount) {
+            val ep = intf.getEndpoint(i)
+            if ((ep.address and 0x0F) == number && ep.direction == direction && ep.type != UsbConstants.USB_ENDPOINT_XFER_CONTROL) {
+                return ep
             }
         }
-
-        if (chosenInterface == null || chosenOut == null || chosenIn == null) {
-            Log.e(TAG, "Supported dongle has no paired endpoints: ${device.deviceName}")
-            return
-        }
-
-        val conn = manager.openDevice(device) ?: return
-        if (!conn.claimInterface(chosenInterface, true)) {
-            conn.close()
-            return
-        }
-
-        val handshakeOk = if (profile.encoderType == "elksmart_bulk") {
-            elkSmartEncoder.openHandshake(conn, chosenIn, chosenOut)
-        } else {
-            legacyEncoder.openHandshake(conn, chosenIn, chosenOut)
-        }
-
-        if (!handshakeOk && profile.encoderType == "elksmart_bulk") {
-            try { conn.releaseInterface(chosenInterface) } catch (_: Exception) {}
-            conn.close()
-            return
-        }
-
-        activeDevice = device
-        activeConnection = conn
-        activeInterface = chosenInterface
-        outEndpoint = chosenOut
-        inEndpoint = chosenIn
-        activeProfile = profile
-
-        _isConnected.value = true
-        _connectedDeviceName.value = profile.name
-
-        val dontShow = prefs?.getBoolean(PREF_DONT_SHOW_POPUP, false) ?: false
-        if (!dontShow) {
-            _showPopup.value = true
-        }
-        Log.i(TAG, "USB IR module connected: ${profile.name}")
+        return null
     }
 
     @Synchronized
@@ -254,416 +501,43 @@ object UsbIrManager {
         }
     }
 
-    private fun findEndpointPair(intf: UsbInterface): Pair<UsbEndpoint, UsbEndpoint>? {
-        val outEps = mutableMapOf<Int, UsbEndpoint>()
-        val inEps = mutableMapOf<Int, UsbEndpoint>()
-        for (i in 0 until intf.endpointCount) {
-            val ep = intf.getEndpoint(i)
-            val num = ep.address and 0x0F
-            if (ep.direction == UsbConstants.USB_DIR_OUT) {
-                outEps[num] = ep
-            } else if (ep.direction == UsbConstants.USB_DIR_IN) {
-                inEps[num] = ep
-            }
-        }
-        for (num in outEps.keys.intersect(inEps.keys).sorted()) {
-            return Pair(outEps[num]!!, inEps[num]!!)
-        }
-        return null
-    }
-
     @Synchronized
     fun transmit(frequency: Int, pattern: IntArray): Boolean {
         if (!_isConnected.value || activeConnection == null || outEndpoint == null) return false
         val profile = activeProfile ?: return false
         val conn = activeConnection ?: return false
         val outEp = outEndpoint ?: return false
+        val isElk = profile.encoderType == "elksmart_bulk"
 
-        val inEp = inEndpoint
+        val frames = if (isElk) {
+            elkSmartEncoder.encode(frequency, pattern)
+        } else {
+            legacyEncoder.encode(frequency, pattern)
+        } ?: return false
 
         try {
-            if (sendOnce(profile, conn, inEp, outEp, frequency, pattern)) return true
-            Log.w(TAG, "USB IR transmit failed, re-handshaking and retrying")
-            val handshakeOk = if (inEp == null) false else if (profile.encoderType == "elksmart_bulk") {
-                elkSmartEncoder.openHandshake(conn, inEp, outEp)
-            } else {
-                legacyEncoder.openHandshake(conn, inEp, outEp)
+            val gapMs = if (isElk) elkSmartEncoder.interFrameDelayMs else 0
+            for ((index, frame) in frames.withIndex()) {
+                val sent = conn.bulkTransfer(outEp, frame, frame.size, 400)
+                if (sent != frame.size) return false
+                if (gapMs > 0 && index < frames.lastIndex) {
+                    Thread.sleep(gapMs.toLong())
+                }
             }
-            return handshakeOk && sendOnce(profile, conn, inEp, outEp, frequency, pattern)
+            val delayMs = if (isElk) {
+                elkSmartEncoder.postTransmitDelayMs(pattern)
+            } else {
+                legacyEncoder.postTransmitDelayMs(pattern)
+            }
+            if (delayMs > 0) {
+                Thread.sleep(delayMs.toLong())
+            }
+            inEndpoint?.let { drainUsb(conn, it, 60) }
+            return true
         } catch (e: Exception) {
             Log.e(TAG, "Error transmitting over USB", e)
             releaseUsb()
             return false
-        }
-    }
-
-    private fun sendOnce(
-        profile: DongleProfile,
-        conn: UsbDeviceConnection,
-        inEp: UsbEndpoint?,
-        outEp: UsbEndpoint,
-        frequency: Int,
-        pattern: IntArray
-    ): Boolean {
-        if (profile.encoderType == "elksmart_bulk") {
-            drain(conn, inEp, 30)
-            val frames = elkSmartEncoder.encode(frequency, pattern) ?: return false
-            for (frame in frames) {
-                if (conn.bulkTransfer(outEp, frame, frame.size, 400) <= 0) return false
-            }
-            Thread.sleep(elkSmartEncoder.postTransmitDelayMs(pattern).toLong())
-            drain(conn, inEp, 30)
-            return true
-        }
-        return legacyEncoder.transmit(conn, inEp, outEp, frequency, pattern)
-    }
-
-    private class LegacyBulkStEncoder {
-        private companion object {
-            const val CMD_SEND_MODE: Byte = 0x53
-
-            const val CMD_DATA: Byte = 0x44
-
-        }
-
-        private var e = 1
-        private var f = 0
-
-        private fun nextE(): Int {
-            e = if (e < 0x0F) e + 1 else 0x01
-            return e
-        }
-
-        private fun nextF(): Int {
-            f = if (f < 0x7F) f + 1 else 0x01
-            return f
-        }
-
-        fun openHandshake(conn: UsbDeviceConnection, inEp: UsbEndpoint, outEp: UsbEndpoint): Boolean {
-            drain(conn, inEp, 80)
-            val sent = sendCommand(conn, inEp, outEp, CMD_SEND_MODE, 250)
-            drain(conn, inEp, 50)
-            return sent
-        }
-
-        fun transmit(
-            conn: UsbDeviceConnection,
-            inEp: UsbEndpoint?,
-            outEp: UsbEndpoint,
-            freqHz: Int,
-            pattern: IntArray
-        ): Boolean {
-            drain(conn, inEp, 30)
-            if (!sendCommand(conn, inEp, outEp, CMD_SEND_MODE, 250)) return false
-
-            val cmdId = nextF()
-            val frames = encode(freqHz, pattern, cmdId) ?: return false
-            for (frame in frames) {
-                if (conn.bulkTransfer(outEp, frame, frame.size, 400) <= 0) return false
-            }
-
-            val waitMs = postTransmitDelayMs(pattern) + 400
-            if (inEp == null || !waitReply(conn, inEp, cmdId, CMD_DATA, waitMs)) {
-                Thread.sleep(postTransmitDelayMs(pattern).toLong())
-            }
-            drain(conn, inEp, 20)
-            return true
-        }
-
-        private fun sendCommand(
-            conn: UsbDeviceConnection,
-            inEp: UsbEndpoint?,
-            outEp: UsbEndpoint,
-            cmd: Byte,
-            replyTimeoutMs: Int
-        ): Boolean {
-            val cmdId = nextF()
-            val frame = byteArrayOf(
-                0x02, 0x09, nextE().toByte(), 0x01, 0x01, 0x53, 0x54, cmdId.toByte(), cmd, 0x45, 0x4E
-            )
-            if (conn.bulkTransfer(outEp, frame, frame.size, 250) <= 0) return false
-            if (inEp != null) waitReply(conn, inEp, cmdId, cmd, replyTimeoutMs)
-            return true
-        }
-
-        private fun waitReply(conn: UsbDeviceConnection, inEp: UsbEndpoint, cmdId: Int, cmd: Byte, timeoutMs: Int): Boolean {
-            val size = maxOf(64, inEp.maxPacketSize)
-            val buf = ByteArray(size)
-            val deadline = System.currentTimeMillis() + timeoutMs
-            while (true) {
-                val left = (deadline - System.currentTimeMillis()).toInt()
-                if (left <= 0) return false
-                val n = conn.bulkTransfer(inEp, buf, size, minOf(left, 100))
-                if (n <= 0) continue
-                for (i in 0..n - 4) {
-                    if (buf[i] == 0x53.toByte() && buf[i + 1] == 0x54.toByte() &&
-                        (buf[i + 2].toInt() and 0xFF) == cmdId && buf[i + 3] == cmd
-                    ) return true
-                }
-            }
-        }
-
-        fun postTransmitDelayMs(pattern: IntArray): Int {
-            var totalUs = 0
-            for (v in pattern) totalUs += maxOf(0, v)
-            return maxOf(25, (totalUs / 1000) + 2)
-        }
-
-        fun encode(freqHz: Int, pattern: IntArray, cmdId: Int): List<ByteArray>? {
-            if (pattern.isEmpty()) return null
-            val normalized = pattern.map { maxOf(1, it) }.toMutableList()
-            if (normalized.size % 2 == 0) {
-                val tail = normalized.last()
-                normalized[normalized.size - 1] = if (tail > 3000) tail - 3000 else 10
-            }
-
-            val payload = mutableListOf<Byte>(0x53, 0x54, cmdId.toByte(), CMD_DATA, 0x00)
-            for (i in normalized.indices) {
-                var units = normalized[i] / 16
-                if (units <= 0) units = 1
-                val isMark = (i % 2 == 0)
-                while (units > 0) {
-                    val chunk = minOf(units, 0x7F)
-                    units -= chunk
-                    val byteVal = chunk or (if (isMark) 0x80 else 0x00)
-                    payload.add(byteVal.toByte())
-                }
-            }
-            payload.add(0x45.toByte())
-            payload.add(0x4E.toByte())
-
-            val maxPayloadPerFrame = 0x38
-            val total = maxOf(1, (payload.size + maxPayloadPerFrame - 1) / maxPayloadPerFrame)
-            val eVal = nextE().toByte()
-            val frames = mutableListOf<ByteArray>()
-            var offset = 0
-            var index = 1
-            while (offset < payload.size) {
-                val take = minOf(maxPayloadPerFrame, payload.size - offset)
-                val frame = ByteArray(take + 5)
-                frame[0] = 0x02
-                frame[1] = (take + 3).toByte()
-                frame[2] = eVal
-                frame[3] = total.toByte()
-                frame[4] = index.toByte()
-                for (j in 0 until take) {
-                    frame[5 + j] = payload[offset + j]
-                }
-                frames.add(frame)
-                offset += take
-                index++
-            }
-            return frames
-        }
-    }
-
-    private class ElkSmartBulkEncoder {
-        private var subtype: String? = null
-
-        fun openHandshake(conn: UsbDeviceConnection, inEp: UsbEndpoint, outEp: UsbEndpoint): Boolean {
-            drain(conn, inEp, 80)
-            val identify = byteArrayOf(0xFC.toByte(), 0xFC.toByte(), 0xFC.toByte(), 0xFC.toByte())
-            if (conn.bulkTransfer(outEp, identify, identify.size, 200) <= 0) return false
-
-            val size = maxOf(64, inEp.maxPacketSize)
-            val resp = ByteArray(size)
-            val n = conn.bulkTransfer(inEp, resp, size, 450)
-            if (n >= 6) {
-                val p0 = resp[0].toInt() and 0xFF
-                val p1 = resp[1].toInt() and 0xFF
-                val p2 = resp[2].toInt() and 0xFF
-                val p3 = resp[3].toInt() and 0xFF
-                if (p0 == 0xFC && p1 == 0xFC && p2 == 0xFC && p3 == 0xFC) {
-                    val b4 = resp[4].toInt() and 0xFF
-                    val b5 = resp[5].toInt() and 0xFF
-                    subtype = if (b4 == 0x70 && b5 == 0x01) "D552" else if (b4 == 0x02 && b5 == 0xAA) "D226" else "D552"
-                    return true
-                }
-            }
-            subtype = "D552"
-            return true
-        }
-
-        fun postTransmitDelayMs(pattern: IntArray): Int {
-            var totalUs = 0
-            for (v in pattern) totalUs += maxOf(0, v)
-            return maxOf(80, ((totalUs + 500) / 1000) + 25)
-        }
-
-        fun encode(freqHz: Int, pattern: IntArray): List<ByteArray>? {
-            if (pattern.isEmpty()) return null
-            val pulses = mutableListOf<Pair<Int, Int>>()
-            var idx = 0
-            while (idx < pattern.size) {
-                val onUs = maxOf(0, pattern[idx])
-                val offUs = if (idx + 1 < pattern.size) maxOf(0, pattern[idx + 1]) else 10000
-                pulses.add(Pair(onUs, offUs))
-                idx += 2
-            }
-
-            val raw = compressPulses(pulses)
-            val payload = if (subtype == "D226") encodeD226Payload(raw) else raw
-
-            val f = freqHz + 0x7FFFF
-            val msg = mutableListOf<Byte>()
-            msg.add(0xFF.toByte()); msg.add(0xFF.toByte()); msg.add(0xFF.toByte()); msg.add(0xFF.toByte())
-            msg.add(mangleByte(f shr 8))
-            msg.add(mangleByte(f shr 16))
-            msg.add(mangleByte(f))
-            msg.add(mangleByte(payload.size shr 8))
-            msg.add(mangleByte(payload.size))
-            for (b in payload) msg.add(b)
-
-            val frames = mutableListOf<ByteArray>()
-            var offset = 0
-            while (offset < msg.size) {
-                val chunk = minOf(62, msg.size - offset)
-                val frame = ByteArray(if (chunk == 62) 63 else chunk)
-                for (j in 0 until chunk) {
-                    frame[j] = msg[offset + j]
-                }
-                if (chunk == 62) {
-                    frame[62] = checksum62(frame)
-                }
-                frames.add(frame)
-                offset += chunk
-            }
-            return frames
-        }
-
-        private fun compressPulses(pulses: List<Pair<Int, Int>>): ByteArray {
-            if (pulses.isEmpty()) return ByteArray(0)
-            val freq = mutableMapOf<Pair<Int, Int>, Int>()
-            for (p in pulses) freq[p] = (freq[p] ?: 0) + 1
-            val sorted = freq.entries.sortedByDescending { it.value }
-            val p1 = sorted[0].key
-            val p2 = if (sorted.size > 1) sorted[1].key else p1
-
-            val out = mutableListOf<Byte>()
-            compressValueUs(p2.first, out)
-            compressValueUs(p2.second, out)
-            compressValueUs(p1.first, out)
-            compressValueUs(p1.second, out)
-            out.add(0xFF.toByte()); out.add(0xFF.toByte()); out.add(0xFF.toByte())
-
-            for (p in pulses) {
-                if (p == p1) {
-                    out.add(0x00.toByte())
-                } else if (p == p2) {
-                    out.add(0x01.toByte())
-                } else {
-                    compressValueUs(p.first, out)
-                    compressValueUs(p.second, out)
-                }
-            }
-            return out.toByteArray()
-        }
-
-        private fun compressValueUs(valueUs: Int, out: MutableList<Byte>) {
-            if (valueUs <= 2032) {
-                val q = if (valueUs <= 1) valueUs else (valueUs / 16.0f).roundToInt()
-                out.add((q and 0xFF).toByte())
-                return
-            }
-            var v = valueUs
-            while (true) {
-                var b = v and 0x7F
-                v = v ushr 7
-                if (v != 0) b = b or 0x80
-                if ((b and 0xFF) == 0xFF) b = 0xFE
-                out.add((b and 0xFF).toByte())
-                if (v == 0) break
-            }
-        }
-
-        private fun encodeD226Payload(raw: ByteArray): ByteArray {
-            if (raw.isEmpty()) return raw
-            val freq = IntArray(256)
-            for (b in raw) freq[b.toInt() and 0xFF]++
-
-            class Node(val symbol: Int?, val weight: Int, val left: Node? = null, val right: Node? = null) : Comparable<Node> {
-                override fun compareTo(other: Node): Int = this.weight.compareTo(other.weight)
-            }
-
-            val pq = PriorityQueue<Node>()
-            for (i in 0 until 256) {
-                if (freq[i] > 0) pq.add(Node(i, freq[i]))
-            }
-            if (pq.isEmpty()) return raw
-            while (pq.size > 1) {
-                val left = pq.poll()!!
-                val right = pq.poll()!!
-                pq.add(Node(null, left.weight + right.weight, left, right))
-            }
-
-            val codeMap = mutableMapOf<Int, String>()
-            fun buildCodes(n: Node, prefix: String) {
-                if (n.symbol != null) {
-                    codeMap[n.symbol] = if (prefix.isEmpty()) "0" else prefix
-                    return
-                }
-                n.left?.let { buildCodes(it, prefix + "0") }
-                n.right?.let { buildCodes(it, prefix + "1") }
-            }
-            buildCodes(pq.peek()!!, "")
-
-            val out = mutableListOf<Byte>()
-            val numCodes = codeMap.size
-            out.add(((numCodes shr 8) and 0xFF).toByte())
-            out.add((numCodes and 0xFF).toByte())
-            for ((sym, _) in codeMap.entries.sortedBy { it.key }) {
-                val w = freq[sym]
-                out.add((sym and 0xFF).toByte())
-                out.add(((w shr 8) and 0xFF).toByte())
-                out.add((w and 0xFF).toByte())
-            }
-
-            val bitStr = StringBuilder()
-            for (b in raw) {
-                bitStr.append(codeMap[b.toInt() and 0xFF] ?: "0")
-            }
-            val tailBits = bitStr.length % 8
-            if (tailBits > 0) {
-                for (k in 0 until (8 - tailBits)) bitStr.append("0")
-            }
-            out.add((tailBits and 0xFF).toByte())
-            var idx = 0
-            while (idx < bitStr.length) {
-                val b = bitStr.substring(idx, idx + 8).toInt(2)
-                out.add((b and 0xFF).toByte())
-                idx += 8
-            }
-            return out.toByteArray()
-        }
-
-        private fun mangleByte(v: Int): Byte {
-            var value = v and 0xFF
-            var reversed = 0
-            for (i in 0 until 8) {
-                reversed = (reversed shl 1) or (value and 1)
-                value = value shr 1
-            }
-            return (reversed.inv() and 0xFF).toByte()
-        }
-
-        private fun checksum62(buf: ByteArray): Byte {
-            var total = 0
-            for (i in 0 until 62) {
-                total += buf[i].toInt() and 0xFF
-            }
-            val x = (total and 0xF0) or ((total shr 8) and 0x0F)
-            return mangleByte(x)
-        }
-    }
-
-    private fun drain(conn: UsbDeviceConnection?, inEp: UsbEndpoint?, timeoutMs: Int) {
-        if (conn == null || inEp == null) return
-        val size = maxOf(64, inEp.maxPacketSize)
-        val buf = ByteArray(size)
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            val res = conn.bulkTransfer(inEp, buf, size, 15)
-            if (res <= 0) break
         }
     }
 }
