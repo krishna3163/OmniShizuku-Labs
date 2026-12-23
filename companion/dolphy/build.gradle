@@ -129,7 +129,7 @@ dependencies {
     implementation 'com.google.android.gms:play-services-cast-framework:23.0.0'
 
     implementation 'androidx.room:room-runtime:2.8.4'
-    implementation 'androidx.room:room-ktx:2.8.4'
+    implementation 'androidx.room:room-ktx:2.8.5'
     ksp 'androidx.room:room-compiler:2.8.4'
     implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
 
